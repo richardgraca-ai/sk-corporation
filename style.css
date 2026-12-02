@@ -164,3 +164,49 @@ header .nav nav a[href$="sk-decor/"]:hover,
   text-underline-offset: .18em;
 }
 
+
+
+.sk-decor header {
+  border-bottom: 1px solid #ecd8fa32;
+}
+.sk-decor header .decor-nav {
+  min-height: 68px;
+  padding-block: .35rem;
+  gap: .55rem 1.25rem;
+}
+.sk-decor header .decor-nav .decor-wordmark img {
+  height: clamp(2.5rem, 4vw, 3.25rem);
+}
+.sk-decor header .decor-nav nav {
+  align-items: center;
+  gap: .25rem .45rem;
+}
+.sk-decor .decor-nav nav a.decor-return {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-inline-start: .3rem;
+  padding-inline: .85rem;
+}
+.sk-decor .decor-nav nav a.decor-return::before {
+  content: "←" / "";
+  font-size: 1.1em;
+  line-height: 1;
+}
+.sk-decor main .decor-models.section {
+  padding-top: clamp(1.35rem, 3vw, 2.3rem);
+}
+@media (max-width: 680px) {
+  .sk-decor header .decor-nav {
+    align-items: flex-start;
+    padding-block: .5rem;
+  }
+  .sk-decor header .decor-nav nav {
+    gap: .15rem;
+  }
+  .sk-decor .decor-nav nav a.decor-return {
+    margin-inline-start: 0;
+    white-space: normal;
+  }
+}
+
