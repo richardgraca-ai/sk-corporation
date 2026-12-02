@@ -138,3 +138,29 @@ header .brand img{filter:brightness(0) invert(1)}
 .footer-layout a:focus-visible{outline-color:var(--accent)}
 .footer-layout .footer-social{flex-wrap:wrap}
 @media(max-width:760px){.footer.footer-layout{grid-template-columns:1fr;gap:1.4rem}.footer-nav{grid-row:3}}
+
+/* Links between the SK Corporation and SK Decor headers. */
+:root {
+  --corporation-nav-gradient: linear-gradient(118deg, #062d37, #084a57 60%, #23656b);
+  --decor-nav-gradient: linear-gradient(118deg, #321545, #51236b 53%, #734286);
+}
+header .nav nav a[href$="sk-decor/"],
+.sk-decor .decor-nav nav a.decor-return {
+  border: 1px solid #ffffff55;
+  color: #fff;
+  font-weight: 650;
+  white-space: nowrap;
+}
+header .nav nav a[href$="sk-decor/"] {
+  background: var(--decor-nav-gradient);
+}
+.sk-decor .decor-nav nav a.decor-return {
+  background: var(--corporation-nav-gradient);
+}
+header .nav nav a[href$="sk-decor/"]:hover,
+.sk-decor .decor-nav nav a.decor-return:hover {
+  border-color: #ffffffb3;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
