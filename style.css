@@ -226,3 +226,13 @@ header .nav nav a[href$="sk-decor/"]:focus-visible {
   }
 }
 
+
+.sk-decor .decor-nav nav a.decor-return img {
+  display: block;
+  width: clamp(4.8rem, 10vw, 6.4rem);
+  height: auto;
+  filter: brightness(0) invert(1);
+}
+.sk-decor .decor-nav nav a.decor-return {
+  padding: .25rem .65rem;
+}
