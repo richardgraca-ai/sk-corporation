@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Construção, remodelação, decoração de interiores e soluções chave na mão em Maputo."><meta name="theme-color" content="#0a4542"><title>SK Decor | SK Corporation</title><link rel="stylesheet" href="../style.css?v=footer-layout"><script src="../site.js" defer></script><style>
+<html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Construção, remodelação, decoração de interiores e soluções chave na mão em Maputo."><meta name="theme-color" content="#50236c"><title>SK Decor | SK Corporation</title><link rel="stylesheet" href="../style.css?v=footer-layout"><script src="../site.js" defer></script><style>
 .decor-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:hidden;border-radius:1rem;background:var(--brand-dark);color:white}
 .decor-hero-copy{padding:clamp(1.4rem,4vw,3.25rem);align-self:center}
 .decor-brand{color:var(--accent);font-weight:750}
@@ -17,8 +17,25 @@
 .decor-hero a:focus-visible,.decor-direct a:focus-visible{outline-color:var(--accent)}
 @media(max-width:740px){.decor-hero{grid-template-columns:1fr}.decor-hero img{min-height:0;height:auto;aspect-ratio:16/9}}
 </style>
+<style>
+body.sk-decor{--navy:#50236c;--deep:#2e153f;--accent:#ecd8fa;--ink:#321841;--muted:#634b71;--line:#e5d6ed;--brand-dark:linear-gradient(118deg,#321545,#51236b 53%,#734286);--brand-light:linear-gradient(120deg,#f4e5fc,#e5c6f4);--brand-surface:linear-gradient(135deg,#fff,#fbf6fd);background:radial-gradient(ellipse at top right,#ead8f1,transparent 46rem),#fbf7fd}
+.sk-decor header,.sk-decor footer{background:var(--brand-dark)}
+.sk-decor a:focus-visible{outline-color:#9256ad}
+.sk-decor header a:focus-visible,.sk-decor footer a:focus-visible,.sk-decor .decor-direct a:focus-visible,.sk-decor .decor-hero a:focus-visible{outline-color:#fff}
+.decor-wordmark{color:white;font-size:1.35rem;font-weight:800;letter-spacing:.04em}
+.decor-nav .decor-return{border:1px solid #ecd8fa85;color:white;font-weight:650}
+.sk-decor .button:hover{background:#f1defa}
+.sk-decor .button.quote-outline{border-color:#734286;background:transparent}
+.sk-decor .button.quote-outline:hover{background:#f4e5fc;color:var(--deep)}
+.decor-projects figure{margin:0;padding:0;overflow:hidden}
+.decor-projects img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.decor-projects figcaption{padding:.8rem 1rem;font-weight:650}
+.decor-projects>p{color:var(--muted)}
+.decor-direct .button{margin-top:1rem}
+.decor-footer{align-items:flex-start}
+</style>
 </head>
-<body><a class="skip" href="#main">Saltar para o conteúdo</a><header><div class="wrap nav"><a class="brand" href="../" aria-label="SK Corporation, início"><img src="../sk-logo.png" width="2048" height="862" alt="SK Corporation"></a><nav aria-label="Menu principal"><a href="../">Início</a><a href="../#quem-somos">Quem somos?</a><a href="../solucoes/">Soluções</a><a aria-current="page" href="../sk-decor/">SK Decor</a><a href="../projectos/">Projectos</a><a href="../contactos/">Contactos</a></nav></div></header><main id="main" class="decor-page">
+<body class="sk-decor"><a class="skip" href="#main">Saltar para o conteúdo</a><header><div class="wrap nav decor-nav"><a class="brand decor-wordmark" href="./">SK Decor</a><nav aria-label="Menu da SK Decor"><a href="#solucoes-sk-decor">Soluções</a><a href="#projectos-sk-decor">Projectos</a><a href="#contactos-sk-decor">Contactos</a><a class="decor-return" href="../">Voltar à SK Corporation</a></nav></div></header><main id="main" class="decor-page">
 <div class="wrap section">
 <section class="decor-hero" aria-labelledby="decor-title">
   <div class="decor-hero-copy">
@@ -29,7 +46,7 @@
   </div>
   <img src="servico-3.webp" alt="Interior decorado com poltrona, espelho e luz natural" fetchpriority="high">
 </section>
-<section class="area" aria-labelledby="decor-services">
+<section class="area" id="solucoes-sk-decor" aria-labelledby="decor-services">
   <h2 id="decor-services">Serviços da SK Decor</h2>
   <div class="grid decor-grid"><article class="card decor-service"><img src="servico-0.webp" alt="Estrutura de uma obra em curso" loading="lazy" decoding="async"><div><h3>Construção civil e remodelação</h3><p>Obras novas e reabilitação de imóveis, com atenção à durabilidade e ao cumprimento dos prazos.</p><a class="button quote-outline" href="mailto:comercial@sk-decor.com?subject=Pedido%20de%20proposta%20SK%20Decor%20%E2%80%94%20Constru%C3%A7%C3%A3o%20civil%20e%20remodela%C3%A7%C3%A3o" aria-label="Pedir proposta para Construção civil e remodelação por e-mail">Pedir proposta</a></div></article>
 <article class="card decor-service"><img src="servico-1.webp" alt="Técnicos a trabalhar na manutenção de um edifício" loading="lazy" decoding="async"><div><h3>Manutenção de imóveis</h3><p>Planos preventivos e correctivos para residências, escritórios e outros edifícios.</p><a class="button quote-outline" href="mailto:comercial@sk-decor.com?subject=Pedido%20de%20proposta%20SK%20Decor%20%E2%80%94%20Manuten%C3%A7%C3%A3o%20de%20im%C3%B3veis" aria-label="Pedir proposta para Manutenção de imóveis por e-mail">Pedir proposta</a></div></article>
@@ -39,10 +56,20 @@
 <article class="card decor-service"><img src="servico-5.webp" alt="Sala com interface de automação doméstica" loading="lazy" decoding="async"><div><h3>Casa inteligente</h3><p>Automação de iluminação e climatização, segurança, entretenimento e redes Wi-Fi.</p><a class="button quote-outline" href="mailto:comercial@sk-decor.com?subject=Pedido%20de%20proposta%20SK%20Decor%20%E2%80%94%20Casa%20inteligente" aria-label="Pedir proposta para Casa inteligente por e-mail">Pedir proposta</a></div></article>
 <article class="card decor-service"><img src="servico-6.webp" alt="Técnico junto a painéis fotovoltaicos" loading="lazy" decoding="async"><div><h3>Energia solar fotovoltaica</h3><p>Montagem e instalação de sistemas solares fotovoltaicos.</p><a class="button quote-outline" href="mailto:comercial@sk-decor.com?subject=Pedido%20de%20proposta%20SK%20Decor%20%E2%80%94%20Energia%20solar%20fotovoltaica" aria-label="Pedir proposta para Energia solar fotovoltaica por e-mail">Pedir proposta</a></div></article></div>
 </section>
+<section class="area decor-projects" id="projectos-sk-decor" aria-labelledby="decor-project-title">
+<h2 id="decor-project-title">Projectos</h2>
+<p>Referências visuais da SK Decor para inspirar o seu projecto.</p>
+<div class="grid">
+<figure class="card"><img src="servico-3.webp" alt="Sala decorada com poltrona e espelho" loading="lazy"><figcaption>Decoração de interiores</figcaption></figure>
+<figure class="card"><img src="servico-2.webp" alt="Profissional a trabalhar numa maquete" loading="lazy"><figcaption>Projectos arquitectónicos</figcaption></figure>
+<figure class="card"><img src="servico-0.webp" alt="Estrutura de obra em curso" loading="lazy"><figcaption>Construção e remodelação</figcaption></figure>
+</div>
+</section>
 <section class="decor-direct" id="contactos-sk-decor" aria-labelledby="decor-contact-title">
   <h2 id="decor-contact-title">Contactos da SK Decor</h2>
   <p>Peça uma proposta ou agende uma visita técnica.</p>
-  <address><a href="tel:+258823928599">+258 82 392 8599</a><a href="mailto:comercial@sk-decor.com">comercial@sk-decor.com</a><span>Av. Ahmed Sekou Touré n.º 1452, Maputo</span></address>
+  <address><a href="tel:+258873803866">+258 87 380 3866</a><a href="tel:+258867210051">+258 86 721 0051</a><a href="mailto:comercial@sk-decor.com">comercial@sk-decor.com</a><span>Av. Ahmed Sekou Touré n.º 1452, Maputo</span></address>
+<a class="button" href="https://wa.me/258873803866">Falar no WhatsApp</a>
 </section>
 </div>
-</main><footer><div class="wrap footer footer-layout"><div class="footer-intro"><a class="brand" href="../"><img src="../sk-logo.png" width="2048" height="862" alt="SK Corporation"></a><p>Segurança, conectividade e soluções metálicas.</p></div><nav class="footer-nav" aria-labelledby="footer-nav-title"><h2 id="footer-nav-title">Navegação</h2><ul><li><a href="../#quem-somos">Quem somos?</a></li><li><a href="../solucoes/">Soluções</a></li><li><a href="../solucoes/portoes/">Catálogo</a></li><li><a href="../projectos/">Projectos</a></li><li><a href="../sk-decor/">SK Decor</a></li><li><a href="../contactos/">Contactos</a></li></ul></nav><div class="footer-direct"><h2>Contactos</h2><address class="footer-contacts" aria-label="Contactos da SK Corporation"><ul><li><a class="footer-contact" href="https://wa.me/258873803866"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19l1-4a8 8 0 1 1 4 4z"/><path d="M9 8c0 4 3 7 7 7m-7-7 2 2m5 5-2-2"/></svg></span><span>WhatsApp</span></a></li><li><a class="footer-contact" href="tel:+258873803866"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span>+258 87 380 3866</span></a></li><li><a class="footer-contact" href="mailto:comercial@skcorp.co.za"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span>comercial@skcorp.co.za</span></a></li><li><span class="footer-contact"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Avenida da Maguiguana n.º 473, Maputo</span></span></li><li class="footer-social"><a class="footer-contact" href="https://www.facebook.com/profile.php?id=61593161343097"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 22V13h3l.5-4H15V7c0-1 .5-2 2-2h2V2h-3c-3 0-5 2-5 5v2H8v4h3v9"/></svg></span><span>Facebook</span></a><a class="footer-contact" href="https://www.instagram.com/sk_corporationmz/"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span><span>Instagram</span></a></li></ul></address></div></div><div class="wrap footer-legal"><small>© 2026 SK Corporation. Todos os direitos reservados.</small></div></footer></body></html>
+</main><footer><div class="wrap footer decor-footer"><div><strong>SK Decor</strong><p>Construção, remodelação e decoração.</p></div><a href="../">Voltar à SK Corporation</a></div><div class="wrap footer-legal"><small>© 2026 SK Decor. Todos os direitos reservados.</small></div></footer></body></html>
