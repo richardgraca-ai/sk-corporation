@@ -49,21 +49,29 @@ function zoomButton(page, height, box, label) {
 function moreDoors() {
   const fragment = document.createDocumentFragment();
   const batch = pages.slice(nextPage, nextPage + 4);
-  for (const [page, height, boxes] of batch) {
+  for (const [page, height, boxes, type, references] of batch) {
     boxes.forEach((box, index) => {
-      const label = 'Página ' + page + ' · imagem ' + (index + 1);
+      const reference = references[index];
+      const label = type + ' ' + reference;
       const card = document.createElement('article');
       card.className = 'card decor-model';
       const copy = document.createElement('div');
       copy.className = 'decor-model-copy';
       const title = document.createElement('h3');
-      title.textContent = label;
+      title.textContent = type;
+      const details = document.createElement('p');
+      const code = document.createElement('strong');
+      code.textContent = reference;
+      details.append('Referência ', code);
       const proposal = document.createElement('a');
       proposal.className = 'button quote-outline';
       proposal.textContent = 'Pedir proposta';
+      const subject = 'Pedido de proposta SK Decor — ' + label;
+      const body = 'Olá, gostaria de pedir uma proposta para ' + label +
+        ' (página ' + page + ', imagem ' + (index + 1) + ' da galeria).';
       proposal.href = 'mailto:comercial@sk-decor.com?subject=' +
-        encodeURIComponent('Pedido de proposta SK Decor — Portas de madeira e metal — ' + label);
-      copy.append(title, proposal);
+        encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      copy.append(title, details, proposal);
       card.append(zoomButton(page, height, box, label), copy);
       fragment.append(card);
     });
@@ -82,7 +90,7 @@ dialog.addEventListener('click', event => {
 });
 dialog.addEventListener('close', () => preview.replaceChildren());
 loadButton.addEventListener('click', moreDoors);
-fetch('galeria/pages.json')
+fetch('galeria/pages.json?v=referencias')
   .then(response => {
     if (!response.ok) throw new Error('Galeria indisponível');
     return response.json();
