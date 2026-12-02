@@ -154,14 +154,14 @@ header .nav nav a[href$="sk-decor/"],
 header .nav nav a[href$="sk-decor/"] {
   display: inline-grid;
   place-items: center;
-  padding: .32rem .8rem;
+  padding: .22rem .7rem;
   font-size: 0;
   background: var(--decor-nav-gradient);
 }
 header .nav nav a[href$="sk-decor/"]::before {
   content: "";
-  width: 2rem;
-  height: 2.48rem;
+  width: 2.16rem;
+  height: 2.68rem;
   background: url("sk-decor/pavimentos-vinilicos/marca-sk-decor.webp") center / contain no-repeat;
 }
 .sk-decor .decor-nav nav a.decor-return {

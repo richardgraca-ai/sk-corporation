@@ -1,3 +1,7 @@
+const decorMenuLink = document.querySelector('header .nav nav a[href$="sk-decor/"]');
+const contactsMenuLink = decorMenuLink?.parentElement.querySelector('a[href$="contactos/"]');
+if (contactsMenuLink) contactsMenuLink.after(decorMenuLink);
+
 const form = document.querySelector('#quote');
 if (form) {
   const service = document.querySelector('#service');
