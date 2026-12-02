@@ -57,9 +57,17 @@ if (gatePreview && typeof gatePreview.showModal === 'function') {
 
 const homeLink = document.querySelector('[data-home-link]');
 const aboutLink = document.querySelector('[data-about-link]');
-if (homeLink && aboutLink) {
+const aboutSection = document.querySelector('#quem-somos');
+if (homeLink && aboutLink && aboutSection) {
+  const header = document.querySelector('header');
+  let frame = 0;
+
   function updateActiveHomeLink() {
-    if (location.hash === '#quem-somos') {
+    frame = 0;
+    const bounds = aboutSection.getBoundingClientRect();
+    const visibleTop = header?.getBoundingClientRect().bottom ?? 0;
+    const readingLine = visibleTop + (window.innerHeight - visibleTop) * 0.3;
+    if (bounds.top <= readingLine && bounds.bottom > visibleTop) {
       homeLink.removeAttribute('aria-current');
       aboutLink.setAttribute('aria-current', 'location');
     } else {
@@ -67,7 +75,14 @@ if (homeLink && aboutLink) {
       homeLink.setAttribute('aria-current', 'page');
     }
   }
+
+  function scheduleActiveLinkUpdate() {
+    if (!frame) frame = window.requestAnimationFrame(updateActiveHomeLink);
+  }
+
   updateActiveHomeLink();
-  window.addEventListener('hashchange', updateActiveHomeLink);
-  window.addEventListener('pageshow', updateActiveHomeLink);
+  window.addEventListener('scroll', scheduleActiveLinkUpdate, { passive: true });
+  window.addEventListener('resize', scheduleActiveLinkUpdate);
+  window.addEventListener('hashchange', scheduleActiveLinkUpdate);
+  window.addEventListener('pageshow', scheduleActiveLinkUpdate);
 }
