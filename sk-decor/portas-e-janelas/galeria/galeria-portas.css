@@ -1,0 +1,13 @@
+.sk-decor .door-zoom{display:grid;place-items:center;width:100%;aspect-ratio:4/3;padding:.5rem;overflow:hidden;border:0;background:#eee6f3;cursor:zoom-in;container-type:size}
+.sk-decor .door-zoom:focus-visible{outline:3px solid #693988;outline-offset:-4px}
+.door-crop{display:block;width:100%;position:relative;overflow:hidden}
+.door-zoom .door-crop{width:min(100cqw,calc(100cqh * var(--door-ratio)))}
+.door-crop img{position:absolute;display:block;max-width:none;max-height:none}
+#galeria-portas{margin:1rem 0 2rem}
+#galeria-portas [role=status]{margin-bottom:.5rem}
+#ampliar-porta{width:min(92vw,62rem);max-height:94dvh;border:1px solid #cfb6df;border-radius:1rem;background:#fbf6fd;color:#331645;padding:1rem}
+#ampliar-porta::backdrop{background:rgb(23 10 33 / .82)}
+#ampliar-porta .door-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem}
+#ampliar-porta h2{font-size:clamp(1rem,2.5vw,1.45rem);margin:0}
+#ampliar-porta figure{margin:0;display:grid;justify-items:center}
+
