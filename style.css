@@ -236,3 +236,8 @@ header .nav nav a[href$="sk-decor/"]:focus-visible {
 .sk-decor .decor-nav nav a.decor-return {
   padding: .25rem .65rem;
 }
+
+.sk-decor header:has(.decor-nav) {
+  background: linear-gradient(118deg, #321545ed, #51236bed 53%, #734286ed);
+  backdrop-filter: blur(10px);
+}
