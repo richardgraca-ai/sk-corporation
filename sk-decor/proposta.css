@@ -1,0 +1,8 @@
+.decor-proposal-dialog{width:min(30rem,calc(100% - 2rem));padding:clamp(1rem,4vw,1.75rem);color:#321545;background:#fbf6fd;border:1px solid #cfb6df;border-radius:1rem;box-sizing:border-box}
+.decor-proposal-dialog::backdrop{background:#220e32b8}
+.decor-proposal-dialog h2{font-size:1.45rem;margin:0 2rem .6rem 0}
+.decor-proposal-dialog p{margin:0 0 .75rem}
+.decor-proposal-item{font-weight:650;overflow-wrap:anywhere}
+.decor-proposal-dialog .service-actions{display:flex;flex-wrap:wrap;gap:.65rem}
+.decor-proposal-close{float:right}
+.decor-proposal-close button{appearance:none;border:1px solid #c9a7d8;border-radius:.4rem;padding:.15rem .55rem;background:transparent;color:inherit;font:inherit;font-size:1.35rem;line-height:1.2;cursor:pointer}
