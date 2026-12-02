@@ -103,7 +103,7 @@ header .brand img{filter:brightness(0) invert(1)}
 .why-sk-copy h2{border-inline-start:.3rem solid var(--navy);padding-inline-start:.75rem;margin-bottom:1rem}
 .why-sk-copy p{color:var(--muted);margin-bottom:0}
 
-.why-sk-panorama{display:block;width:100%;height:auto;border-radius:1rem;margin-top:2.5rem;min-height:7rem;object-fit:cover}
+.why-sk-panorama{filter:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cfilter%20id%3D%22sharp%22%20color-interpolation-filters%3D%22sRGB%22%3E%3CfeConvolveMatrix%20order%3D%223%22%20kernelMatrix%3D%220%20-0.16%200%20-0.16%201.64%20-0.16%200%20-0.16%200%22%20edgeMode%3D%22duplicate%22%20preserveAlpha%3D%22true%22%2F%3E%3C%2Ffilter%3E%3C%2Fsvg%3E#sharp");display:block;width:100%;height:auto;border-radius:1rem;margin-top:2.5rem;min-height:7rem;object-fit:cover}
 .why-sk-values{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:0;margin:1.4rem 0}
 .why-sk-values li{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.9rem;align-content:start;padding:1.1rem 1.25rem;border:1px solid var(--line);border-radius:.75rem;background:white}
 .why-sk-number{position:relative;display:grid;place-items:center;grid-row:span 2;width:3.15rem;height:3.15rem;align-self:start;color:var(--navy);font-size:1.25rem;font-weight:800;font-style:italic}
