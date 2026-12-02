@@ -168,9 +168,11 @@ header .nav nav a[href$="sk-decor/"]::before {
   background: var(--corporation-nav-gradient);
 }
 header .nav nav a[href$="sk-decor/"]:hover {
-  border-color: #ffffffb3;
-  text-decoration: underline;
-  text-underline-offset: .18em;
+  background: linear-gradient(118deg, #39194e, #5a2a74 53%, #7a498d);
+}
+header .nav nav a[href$="sk-decor/"]:focus-visible {
+  outline: 2px solid #f0d9fc;
+  outline-offset: 2px;
 }
 .sk-decor .decor-nav nav a.decor-return:hover,
 .sk-decor .decor-nav nav a.decor-return:focus-visible {
