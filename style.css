@@ -145,6 +145,8 @@ header .brand img{filter:brightness(0) invert(1)}
   --corporation-nav-gradient: linear-gradient(118deg, #062d37, #084a57 60%, #23656b);
   --decor-nav-gradient: linear-gradient(118deg, #321545, #51236b 53%, #734286);
 }
+body:not(.sk-decor) header .nav nav{align-items:center}
+body:not(.sk-decor) header .nav nav a:not([href$="sk-decor/"]){display:inline-flex;align-items:center;justify-content:center;line-height:1.25}
 header .nav nav a[href$="sk-decor/"],
 .sk-decor .decor-nav nav a.decor-return {
   border: 1px solid #ffffff55;
