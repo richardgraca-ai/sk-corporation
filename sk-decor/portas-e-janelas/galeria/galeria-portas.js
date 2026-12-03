@@ -1,6 +1,8 @@
 const doorSection = document.querySelector('#portas');
 const originalPhotos = [...doorSection.querySelectorAll('.decor-door-photo')];
 const originalGrid = originalPhotos[0].closest('.grid');
+const doorSearch = document.querySelector('#door-search');
+const searchStatus = document.querySelector('#door-search-status');
 const gallery = document.querySelector('#galeria-portas');
 const loadButton = gallery.querySelector('button');
 const status = gallery.querySelector('[role=status]');
@@ -46,9 +48,9 @@ function zoomButton(page, height, box, label) {
   return button;
 }
 
-function moreDoors() {
+function moreDoors(pageCount = 4) {
   const fragment = document.createDocumentFragment();
-  const batch = pages.slice(nextPage, nextPage + 4);
+  const batch = pages.slice(nextPage, nextPage + pageCount);
   for (const [page, height, boxes, type, references] of batch) {
     boxes.forEach((box, index) => {
       const reference = references[index];
@@ -89,7 +91,27 @@ dialog.addEventListener('click', event => {
   if (event.target === dialog) dialog.close();
 });
 dialog.addEventListener('close', () => preview.replaceChildren());
-loadButton.addEventListener('click', moreDoors);
+function normalizeDoorSearch(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
+}
+
+function filterDoors() {
+  const query = normalizeDoorSearch(doorSearch.value);
+  if (query && pages && nextPage < pages.length) {
+    moreDoors(pages.length - nextPage);
+  }
+  let matches = 0;
+  for (const card of originalGrid.children) {
+    const content = normalizeDoorSearch(card.querySelector('.decor-model-copy').textContent);
+    card.hidden = !content.includes(query);
+    if (!card.hidden) matches++;
+  }
+  searchStatus.hidden = !query;
+  searchStatus.textContent = matches ? matches + (matches === 1 ? ' modelo encontrado.' : ' modelos encontrados.') : 'Nenhum modelo encontrado.';
+}
+
+loadButton.addEventListener('click', () => moreDoors());
+doorSearch.addEventListener('input', filterDoors);
 fetch('galeria/pages.json?v=referencias')
   .then(response => {
     if (!response.ok) throw new Error('Galeria indisponível');
@@ -103,6 +125,7 @@ fetch('galeria/pages.json?v=referencias')
     });
     loadButton.disabled = false;
     moreDoors();
+    filterDoors();
   })
   .catch(() => {
     status.textContent = 'Não foi possível carregar a galeria. Recarregue a página para tentar novamente.';
