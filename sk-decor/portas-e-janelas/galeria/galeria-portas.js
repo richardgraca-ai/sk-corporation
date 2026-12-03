@@ -3,6 +3,8 @@ const originalPhotos = [...doorSection.querySelectorAll('.decor-door-photo')];
 const originalGrid = originalPhotos[0].closest('.grid');
 const doorSearch = document.querySelector('#door-search');
 const searchStatus = document.querySelector('#door-search-status');
+const metalGrid = document.querySelector('#galeria-portas-metal');
+const featuredMetalReferences = new Set();
 const gallery = document.querySelector('#galeria-portas');
 const loadButton = gallery.querySelector('button');
 const status = gallery.querySelector('[role=status]');
@@ -48,34 +50,52 @@ function zoomButton(page, height, box, label) {
   return button;
 }
 
+function createDoorCard(page, height, box, type, reference, index) {
+  const label = type + ' ' + reference;
+  const card = document.createElement('article');
+  card.className = 'card decor-model';
+  const copy = document.createElement('div');
+  copy.className = 'decor-model-copy';
+  const title = document.createElement('h3');
+  title.textContent = type;
+  const details = document.createElement('p');
+  const code = document.createElement('strong');
+  code.textContent = reference;
+  details.append('Referência ', code);
+  const proposal = document.createElement('a');
+  proposal.className = 'button quote-outline';
+  proposal.textContent = 'Pedir proposta';
+  const subject = 'Pedido de proposta SK Decor — ' + label;
+  const body = 'Olá, gostaria de pedir uma proposta para ' + label +
+    ' (página ' + page + ', imagem ' + (index + 1) + ' da galeria).';
+  proposal.href = 'mailto:comercial@sk-decor.com?subject=' +
+    encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  copy.append(title, details, proposal);
+  card.append(zoomButton(page, height, box, label), copy);
+  return card;
+}
+
+function addMetalDoors() {
+  for (const [page, height, boxes, type, references] of pages) {
+    if (!type.startsWith('Porta de seguran\u00e7a em a\u00e7o')) continue;
+    for (const [index, box] of boxes.entries()) {
+      const reference = references[index];
+      metalGrid.append(createDoorCard(page, height, box, type, reference, index));
+      featuredMetalReferences.add(reference);
+      if (metalGrid.childElementCount === 20) return;
+    }
+  }
+}
+
 function moreDoors(pageCount = 4) {
   const fragment = document.createDocumentFragment();
   const batch = pages.slice(nextPage, nextPage + pageCount);
   for (const [page, height, boxes, type, references] of batch) {
     boxes.forEach((box, index) => {
       const reference = references[index];
-      const label = type + ' ' + reference;
-      const card = document.createElement('article');
-      card.className = 'card decor-model';
-      const copy = document.createElement('div');
-      copy.className = 'decor-model-copy';
-      const title = document.createElement('h3');
-      title.textContent = type;
-      const details = document.createElement('p');
-      const code = document.createElement('strong');
-      code.textContent = reference;
-      details.append('Referência ', code);
-      const proposal = document.createElement('a');
-      proposal.className = 'button quote-outline';
-      proposal.textContent = 'Pedir proposta';
-      const subject = 'Pedido de proposta SK Decor — ' + label;
-      const body = 'Olá, gostaria de pedir uma proposta para ' + label +
-        ' (página ' + page + ', imagem ' + (index + 1) + ' da galeria).';
-      proposal.href = 'mailto:comercial@sk-decor.com?subject=' +
-        encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-      copy.append(title, details, proposal);
-      card.append(zoomButton(page, height, box, label), copy);
-      fragment.append(card);
+      if (!featuredMetalReferences.has(reference)) {
+        fragment.append(createDoorCard(page, height, box, type, reference, index));
+      }
     });
   }
   originalGrid.append(fragment);
@@ -101,11 +121,12 @@ function filterDoors() {
     moreDoors(pages.length - nextPage);
   }
   let matches = 0;
-  for (const card of originalGrid.children) {
+  for (const card of [...originalGrid.children, ...metalGrid.children]) {
     const content = normalizeDoorSearch(card.querySelector('.decor-model-copy').textContent);
     card.hidden = !content.includes(query);
     if (!card.hidden) matches++;
   }
+  metalGrid.parentElement.hidden = Boolean(query) && [...metalGrid.children].every(card => card.hidden);
   searchStatus.hidden = !query;
   searchStatus.textContent = matches ? matches + (matches === 1 ? ' modelo encontrado.' : ' modelos encontrados.') : 'Nenhum modelo encontrado.';
 }
@@ -119,6 +140,7 @@ fetch('galeria/pages.json?v=referencias')
   })
   .then(data => {
     pages = data;
+    addMetalDoors();
     const [page, height, boxes] = pages[0];
     originalPhotos.forEach((photo, index) => {
       photo.replaceWith(zoomButton(page, height, boxes[index], photo.getAttribute('aria-label')));
