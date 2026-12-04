@@ -271,10 +271,9 @@ if (homeLink && aboutLink && aboutSection) {
   }
 
   opener.addEventListener('click', () => dialog.showModal());
-  const homeHero = main.querySelector('.home-hero, .decor-hero');
+  const homeHero = main.querySelector('.home-hero');
   if (homeHero) {
     const base = document.currentScript.src;
-    const decor = document.body.classList.contains('sk-decor');
     const offer = document.createElement('section');
     offer.className = 'wrap quote-offer';
     offer.setAttribute('aria-label', 'Destaques');
@@ -322,7 +321,7 @@ if (homeLink && aboutLink && aboutSection) {
     const pause = offer.querySelector('[data-offer-pause]');
     const photos = ['cadastro-cliente.jpg', 'solucoes/cctv/instalacao.webp', 'solucoes/cctv/monitorizacao.webp'];
     slides.forEach((slide, i) => { slide.querySelector('img').src = new URL(photos[i], base).href; });
-    offer.querySelector('[data-offer-solutions]').href = new URL(decor ? 'sk-decor/#solucoes-sk-decor' : 'solucoes/', base).href;
+    offer.querySelector('[data-offer-solutions]').href = new URL('solucoes/', base).href;
     offer.querySelector('[data-offer-catalogues]').href = new URL('sk-decor/#catalogos-sk-decor', base).href;
     offer.querySelector('[data-offer-register]').addEventListener('click', () => {
       registration.open = true;
@@ -360,7 +359,6 @@ if (homeLink && aboutLink && aboutSection) {
     document.addEventListener('visibilitychange', schedule);
     dialog.addEventListener('close', schedule);
     reducedMotion.addEventListener('change', () => { playing = !reducedMotion.matches; schedule(); });
-    if (homeHero.parentElement !== main) offer.classList.remove('wrap');
     homeHero.after(offer);
     schedule();
   }
