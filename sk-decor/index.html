@@ -28,8 +28,8 @@
 .decor-direct h2{margin-bottom:.55rem}
 .decor-direct{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(1.25rem,4vw,3rem)}
 .decor-direct address{display:grid;gap:.85rem;font-style:normal;overflow-wrap:anywhere;border-inline-start:1px solid #ffffff38;padding-inline-start:clamp(1rem,3vw,2rem)}
-.decor-direct address > div{display:grid;justify-items:start;gap:.2rem}
-.decor-direct address > div > span:first-child{font-weight:650;color:#ead7f1}
+.decor-direct .footer-contacts{align-content:start}.decor-direct .footer-contact{color:inherit}.decor-direct .footer-phones{gap:.35rem .75rem}
+
 @media(max-width:680px){.decor-direct{grid-template-columns:1fr}.decor-direct address{border-inline-start:0;border-top:1px solid #ffffff38;padding-inline-start:0;padding-top:1rem}}
 .decor-hero a:focus-visible,.decor-direct a:focus-visible{outline-color:var(--accent)}
 @media(max-width:740px){.decor-hero{grid-template-columns:1fr}.decor-hero img{min-height:0;height:auto;aspect-ratio:16/9}}
@@ -175,13 +175,8 @@ body.sk-decor{--navy:#50236c;--deep:#2e153f;--accent:#ecd8fa;--ink:#321841;--mut
   <div>
     <h2 id="decor-contact-title">Contactos da SK Decor</h2>
     <p>Peça uma proposta ou agende uma visita técnica.</p>
-    <a class="button" href="https://wa.me/258873803866">Falar no WhatsApp</a>
   </div>
-  <address>
-    <div><span>Telefone</span><a href="tel:+258873803866">+258 87 380 3866</a><a href="tel:+258867210051">+258 86 721 0051</a></div>
-    <div><span>E-mail</span><a href="mailto:comercial@sk-decor.com">comercial@sk-decor.com</a></div>
-    <div><span>Morada</span><span>Avenida da Maguiguana n.º 473, Maputo</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Avenida%20da%20Maguiguana%20473%2C%20Maputo%2C%20Mo%C3%A7ambique">Ver no mapa</a></div>
-  </address>
+  <address class="footer-contacts" aria-label="Contactos da SK Decor"><ul><li><a class="footer-contact" href="https://wa.me/258873803866"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19l1-4a8 8 0 1 1 4 4z"/><path d="M9 8c0 4 3 7 7 7m-7-7 2 2m5 5-2-2"/></svg></span><span>WhatsApp</span></a></li><li class="footer-phones"><a class="footer-contact" href="tel:+258873803866"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span>+258 87 380 3866</span></a><a class="footer-contact" href="tel:+258867210051"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span>+258 86 721 0051</span></a></li><li><a class="footer-contact" href="mailto:comercial@sk-decor.com"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span><span>comercial@sk-decor.com</span></a></li><li><a class="footer-contact" href="https://www.google.com/maps/search/?api=1&amp;query=Avenida%20da%20Maguiguana%20473%2C%20Maputo%2C%20Mo%C3%A7ambique" aria-label="Ver no mapa: Avenida da Maguiguana n.º 473, Maputo"><span class="contact-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>Avenida da Maguiguana n.º 473, Maputo</span></a></li></ul></address>
 </section>
 </div>
 </main><footer><div class="wrap footer decor-footer">
