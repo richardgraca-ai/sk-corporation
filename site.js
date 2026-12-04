@@ -1,3 +1,15 @@
+(() => {
+  const header = document.querySelector('header .nav');
+  const brand = header?.querySelector(':scope > .brand');
+  const switchLink = header?.querySelector('nav a.decor-return, nav a[href$="sk-decor/"]');
+  if (!brand || !switchLink) return;
+
+  const brands = document.createElement('div');
+  brands.className = 'header-brands';
+  brand.before(brands);
+  brands.append(brand, switchLink);
+})();
+
 const form = document.querySelector('#quote');
 if (form) {
   const service = document.querySelector('#service');
