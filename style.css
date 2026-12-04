@@ -297,8 +297,13 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-cart textarea{display:block;margin-top:.35rem}
 .quote-cart-feedback{position:fixed;right:1rem;bottom:4.4rem;z-index:20;max-width:calc(100% - 2rem);padding:.55rem .75rem;border-radius:.5rem;background:var(--deep);color:white}
 
-.quote-offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,34%);margin-block:1rem;border:1px solid var(--line);border-radius:.65rem;overflow:hidden;background:var(--brand-light);color:var(--ink)}
+.quote-offer{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,34%);margin-block:1rem;border:1px solid var(--line);border-radius:.65rem;overflow:hidden;background:#fff;color:var(--ink)}
 .quote-offer-copy{display:grid;justify-items:start;align-content:center;gap:.65rem;padding:clamp(.75rem,2vw,1.35rem)}
+.quote-offer-percent{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+  .quote-offer-percent{animation:quote-offer-pulse 2.8s ease-in-out 3}
+  @keyframes quote-offer-pulse{0%,65%,100%{transform:scale(1)}32%{transform:scale(1.12)}}
+}
 .quote-offer-copy h2{margin:0;font-size:clamp(1.35rem,3vw,2.2rem)}
 .quote-offer-copy p{margin:.25rem 0 0}
 .quote-offer-action{display:grid;justify-items:start;gap:.15rem}

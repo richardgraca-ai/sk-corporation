@@ -276,7 +276,7 @@ if (homeLink && aboutLink && aboutSection) {
     const offer = document.createElement('aside');
     offer.className = 'wrap quote-offer';
     offer.innerHTML = '<div class="quote-offer-copy">' +
-      '<div><h2>10% de desconto</h2><p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>' +
+      '<div><h2><span class="quote-offer-percent">10%</span> de desconto</h2><p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>' +
       '<div class="quote-offer-action"><button type="button" class="button" aria-haspopup="dialog">Cadastrar-me</button>' +
       '<small>Envio pelo WhatsApp</small></div></div>' +
       '<img class="quote-offer-photo" alt="" width="600" height="400" loading="lazy" decoding="async">';
