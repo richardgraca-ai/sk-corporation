@@ -121,7 +121,7 @@ if (homeLink && aboutLink && aboutSection) {
     <ul data-cart-items></ul>
     <details class="quote-registration">
       <summary><strong>10% de desconto</strong> no valor total do primeiro or&ccedil;amento</summary>
-      <p>Confirme o envio no WhatsApp e no e-mail.</p>
+        <p class="quote-registration-offer"><strong>10% de desconto</strong> sobre o valor total do primeiro or&ccedil;amento</p>
       <form data-cart-registration>
         <label>Nome completo <input name="customer" autocomplete="name" required maxlength="100"></label>
         <div class="quote-registration-phone">
@@ -131,7 +131,7 @@ if (homeLink && aboutLink && aboutSection) {
         </div>
         <label>E-mail <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
         <label class="quote-registration-address">Cidade ou morada <input name="address" autocomplete="street-address" required maxlength="180"></label>
-        <button type="submit" class="button">Preparar envio</button>
+        <div class="quote-registration-submit"><button type="submit" class="button">Preparar envio</button><small>Confirme o envio no WhatsApp e no e-mail.</small></div>
         <div class="quote-registration-result" data-registration-fallback hidden><p role="status">Mensagem preparada. Confirme o envio em cada aplica&ccedil;&atilde;o.</p><div class="service-actions"><a class="button quote-outline" data-registration-wa target="_blank" rel="noopener">Abrir WhatsApp</a><a class="button quote-outline" data-registration-mail>Abrir e-mail</a></div></div>
       </form>
     </details>
@@ -172,8 +172,8 @@ if (homeLink && aboutLink && aboutSection) {
   const lengthLabel = lengths => lengths.join(' / ') + ' d\u00edgitos';
   function updatePhoneHint() {
     const [code, lengths] = numberingPlans[country.value];
-    phoneHint.textContent = '+' + code + ' \u00b7 ' + lengthLabel(lengths) + ' sem o indicativo.';
-    customerPhone.placeholder = lengthLabel(lengths);
+    phoneHint.textContent = 'Introduza ' + lengthLabel(lengths) + ' sem o +' + code + '.';
+    customerPhone.placeholder = country.value === 'MZ' ? '84 123 4567' : '';
     customerPhone.setCustomValidity('');
   }
   country.addEventListener('change', updatePhoneHint);

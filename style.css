@@ -359,3 +359,15 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-registration-phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .5rem;grid-column:1/-1}
 .quote-registration-phone small,.quote-registration-address{grid-column:1/-1}
 .quote-registration-phone select{display:block;width:100%;margin:.2rem 0 0;padding:.45rem;border:1px solid #819895;border-radius:.35rem;font:inherit;color:var(--ink);background:white}
+
+.quote-registration-offer{display:none}
+.quote-cart[data-view="registration"] .quote-cart-header{margin-bottom:.65rem}
+.quote-cart[data-view="registration"] .quote-registration{margin-bottom:0}
+.quote-cart[data-view="registration"] .quote-registration summary{display:none}
+.quote-cart[data-view="registration"] .quote-registration-offer{display:block;margin:0 0 .75rem}
+.quote-registration form{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.quote-registration form>.quote-registration-address{grid-column:auto}
+.quote-registration-submit{grid-column:1/-1;display:grid;justify-items:start;gap:.22rem}
+.quote-registration-submit .button{background:#14565c;color:#fff}
+.quote-registration-submit .button:hover{background:#0d4147;color:#fff}
+@media(max-width:540px){.quote-registration form{grid-template-columns:1fr}}
