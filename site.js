@@ -202,7 +202,7 @@ if (homeLink && aboutLink && aboutSection) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'button quote-outline quote-cart-add';
-      button.textContent = '+ Adicionar';
+      button.innerHTML = '<span class="quote-cart-add-icon" aria-hidden="true"></span>Adicionar';
       button.setAttribute('aria-label', 'Adicionar ' + name + ' ao carrinho');
       button.addEventListener('click', () => {
         const item = items.find(entry => entry.name === name && entry.brand === brand);
