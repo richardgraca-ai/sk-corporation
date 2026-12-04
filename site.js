@@ -120,14 +120,14 @@ if (homeLink && aboutLink && aboutSection) {
     <p data-cart-empty>Adicione itens dos cat&aacute;logos para preparar o seu pedido.</p>
     <ul data-cart-items></ul>
     <details class="quote-registration">
-      <summary>Cadastre-se e ganhe 10% no primeiro or&ccedil;amento</summary>
-      <p>O desconto incide sobre o valor total. O botão prepara o envio pelo WhatsApp e por e-mail. Confirme a mensagem em cada aplicação.</p>
+      <summary><strong>10% de desconto</strong> no valor total do primeiro or&ccedil;amento</summary>
+      <p>Confirme o envio no WhatsApp e no e-mail.</p>
       <form data-cart-registration>
         <label>Nome completo <input name="customer" autocomplete="name" required maxlength="100"></label>
         <label>N&uacute;mero de WhatsApp <input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
         <label>E-mail <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-        <button type="submit" class="button">Enviar cadastro</button>
-        <p data-registration-fallback hidden>Se uma aplicação não abrir, use <a data-registration-wa target="_blank" rel="noopener">WhatsApp</a> ou <a data-registration-mail>e-mail</a>.</p>
+        <button type="submit" class="button">Preparar envio</button>
+        <div class="quote-registration-result" data-registration-fallback hidden><p role="status">Mensagem preparada. Confirme o envio em cada aplica&ccedil;&atilde;o.</p><div class="service-actions"><a class="button quote-outline" data-registration-wa target="_blank" rel="noopener">Abrir WhatsApp</a><a class="button quote-outline" data-registration-mail>Abrir e-mail</a></div></div>
       </form>
     </details>
     <div data-cart-send hidden>
@@ -149,7 +149,7 @@ if (homeLink && aboutLink && aboutSection) {
   const submit = send.querySelector('a');
   const registration = dialog.querySelector('.quote-registration');
   const registrationForm = registration.querySelector('form');
-  const registrationButton = registrationForm.querySelector('button');
+  const dialogTitle = dialog.querySelector('#quote-cart-title');
   const customerName = registrationForm.elements.customer;
   const customerPhone = registrationForm.elements.phone;
   const customerEmail = registrationForm.elements.email;
@@ -214,7 +214,7 @@ if (homeLink && aboutLink && aboutSection) {
     empty.hidden = items.length > 0;
     send.hidden = items.length === 0;
     clearRegistrationLinks();
-    registrationButton.textContent = items.length ? 'Enviar cadastro e pedir cota\u00e7\u00e3o' : 'Enviar cadastro';
+
     list.replaceChildren();
     for (const [index, item] of items.entries()) {
       const row = document.createElement('li');
@@ -290,7 +290,16 @@ if (homeLink && aboutLink && aboutSection) {
     }
   }
 
-  opener.addEventListener('click', () => dialog.showModal());
+  function openCart(registrationOnly = false) {
+    dialog.dataset.view = registrationOnly ? 'registration' : 'cart';
+    dialogTitle.textContent = registrationOnly ? 'Cadastro de cliente' : 'Carrinho de cota\u00e7\u00e3o';
+    registration.open = registrationOnly;
+    clearRegistrationLinks();
+    dialog.showModal();
+    if (registrationOnly) customerName.focus();
+  }
+
+  opener.addEventListener('click', () => openCart());
   const homeHero = main.querySelector('.home-hero');
   if (homeHero) {
     const base = document.currentScript.src;
@@ -343,11 +352,7 @@ if (homeLink && aboutLink && aboutSection) {
     slides.forEach((slide, i) => { slide.querySelector('img').src = new URL(photos[i], base).href; });
     offer.querySelector('[data-offer-solutions]').href = new URL('solucoes/', base).href;
     offer.querySelector('[data-offer-catalogues]').href = new URL('sk-decor/#catalogos-sk-decor', base).href;
-    offer.querySelector('[data-offer-register]').addEventListener('click', () => {
-      registration.open = true;
-      dialog.showModal();
-      customerName.focus();
-    });
+    offer.querySelector('[data-offer-register]').addEventListener('click', () => openCart(true));
 
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let active = 0;

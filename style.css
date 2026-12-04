@@ -344,3 +344,14 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
   @keyframes quote-slide-copy{from{opacity:0;transform:translateY(.65rem)}to{opacity:1;transform:translateY(0)}}
 }
 @media(max-width:640px){.quote-offer-slide{align-items:end}}
+
+.quote-cart[data-view="registration"] :is([data-cart-empty],[data-cart-items],[data-cart-send]){display:none}
+.quote-registration summary strong{font-size:1.15em}
+.quote-registration form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem .75rem;align-items:start}
+.quote-registration form>:is(:first-child,.button,.quote-registration-result){grid-column:1/-1}
+.quote-registration form>.button{justify-self:start;background:#14565c;color:#fff}
+.quote-registration form>.button:hover{background:#0d4147;color:#fff}
+.quote-registration form input{margin-bottom:0}
+.quote-registration-result{padding:.6rem .75rem;border-radius:.45rem;background:var(--brand-light)}
+.quote-registration-result p{margin:0 0 .45rem}
+@media(max-width:540px){.quote-registration form{grid-template-columns:1fr}}
