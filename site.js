@@ -121,11 +121,13 @@ if (homeLink && aboutLink && aboutSection) {
     <ul data-cart-items></ul>
     <details class="quote-registration">
       <summary>Cadastre-se e ganhe 10% no primeiro or&ccedil;amento</summary>
-      <p>O desconto incide sobre o valor total. Envie os dados pelo WhatsApp para a equipa confirmar o cadastro.</p>
+      <p>O desconto incide sobre o valor total. O botão prepara o envio pelo WhatsApp e por e-mail. Confirme a mensagem em cada aplicação.</p>
       <form data-cart-registration>
         <label>Nome completo <input name="customer" autocomplete="name" required maxlength="100"></label>
         <label>N&uacute;mero de WhatsApp <input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
-        <button type="submit" class="button">Enviar cadastro pelo WhatsApp</button>
+        <label>E-mail <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <button type="submit" class="button">Enviar cadastro</button>
+        <p data-registration-fallback hidden>Se uma aplicação não abrir, use <a data-registration-wa target="_blank" rel="noopener">WhatsApp</a> ou <a data-registration-mail>e-mail</a>.</p>
       </form>
     </details>
     <div data-cart-send hidden>
@@ -150,12 +152,22 @@ if (homeLink && aboutLink && aboutSection) {
   const registrationButton = registrationForm.querySelector('button');
   const customerName = registrationForm.elements.customer;
   const customerPhone = registrationForm.elements.phone;
+  const customerEmail = registrationForm.elements.email;
+  const registrationFallback = registrationForm.querySelector('[data-registration-fallback]');
+  const registrationWhatsApp = registrationForm.querySelector('[data-registration-wa]');
+  const registrationEmail = registrationForm.querySelector('[data-registration-mail]');
+  function clearRegistrationLinks() {
+    registrationFallback.hidden = true;
+    registrationWhatsApp.removeAttribute('href');
+    registrationEmail.removeAttribute('href');
+  }
   let feedbackTimer;
 
   registrationForm.addEventListener('submit', event => {
     event.preventDefault();
     const name = customerName.value.trim();
     const phone = customerPhone.value.trim();
+    const email = customerEmail.value.trim();
     customerName.setCustomValidity(name ? '' : 'Indique o seu nome.');
     customerPhone.setCustomValidity(/^\+?[\d ()-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 8
       ? '' : 'Indique um n\u00famero de WhatsApp v\u00e1lido.');
@@ -165,10 +177,17 @@ if (homeLink && aboutLink && aboutSection) {
     const reference = 'SK-' + (digits.length === 9 ? '258' + digits : digits);
     const message = 'Ol\u00e1! Gostaria de me cadastrar na SK Corporation / SK Decor e solicitar ' +
       '10% de desconto no valor total do meu primeiro or\u00e7amento.\n\n' +
-      'Refer\u00eancia do cadastro: ' + reference + '\nNome: ' + name + '\nWhatsApp: ' + phone +
+      'Refer\u00eancia do cadastro: ' + reference + '\nNome: ' + name + '\nWhatsApp: ' + phone + '\nE-mail: ' + email +
       (items.length ? '\n\n' + quoteMessage() : '');
-    window.open(whatsapp + encodeURIComponent(message), '_blank', 'noopener');
+    registrationWhatsApp.href = whatsapp + encodeURIComponent(message);
+    const subject = 'Cadastro SK - ' + reference;
+    registrationEmail.href = 'mailto:comercial@skcorp.co.za?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(message);
+    registrationFallback.hidden = false;
+    window.open(registrationWhatsApp.href, '_blank', 'noopener');
+    registrationEmail.click();
   });
+  registrationForm.addEventListener('input', clearRegistrationLinks);
   for (const field of [customerName, customerPhone]) {
     field.addEventListener('input', () => field.setCustomValidity(''));
   }
@@ -194,7 +213,8 @@ if (homeLink && aboutLink && aboutSection) {
   function render() {
     empty.hidden = items.length > 0;
     send.hidden = items.length === 0;
-    registrationButton.textContent = items.length ? 'Enviar cadastro e pedir cota\u00e7\u00e3o' : 'Enviar cadastro pelo WhatsApp';
+    clearRegistrationLinks();
+    registrationButton.textContent = items.length ? 'Enviar cadastro e pedir cota\u00e7\u00e3o' : 'Enviar cadastro';
     list.replaceChildren();
     for (const [index, item] of items.entries()) {
       const row = document.createElement('li');
@@ -285,7 +305,7 @@ if (homeLink && aboutLink && aboutSection) {
             <p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>
             <div class="quote-offer-action">
               <button type="button" class="button" aria-haspopup="dialog" data-offer-register>Cadastrar-me</button>
-              <small>Envio pelo WhatsApp</small>
+              <small>Envio pelo WhatsApp e e-mail</small>
             </div>
           </div>
           <img class="quote-offer-photo" alt="" width="1536" height="1024" decoding="async">
