@@ -338,7 +338,7 @@ if (homeLink && aboutLink && aboutSection) {
       clearTimeout(timer);
       pause.textContent = playing ? 'Pausar' : 'Reproduzir';
       if (playing && !document.hidden && !offer.matches(':hover, :focus-within') && !dialog.open) {
-        timer = setTimeout(() => show(active + 1), 7000);
+        timer = setTimeout(() => show(active + 1), 5000);
       }
     };
     function show(index) {

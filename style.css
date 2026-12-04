@@ -331,9 +331,16 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 
 .quote-offer-track{display:grid;grid-auto-flow:column;grid-auto-columns:100%;width:100%;align-self:stretch}
 .quote-offer-slide{position:relative;isolation:isolate;display:grid;align-items:center;overflow:hidden;min-width:0;padding-bottom:2.4rem}
-.quote-offer-controls{position:absolute;z-index:3;bottom:.45rem;right:.65rem;display:flex;align-items:center;gap:.25rem;padding:.2rem;border-radius:.45rem;background:#071e25e8}
-.quote-offer-controls button{min-width:1.85rem;min-height:1.85rem;padding:.15rem .35rem;border:1px solid transparent;border-radius:.3rem;background:transparent;color:#fff;font:inherit;font-size:.8rem;cursor:pointer}
-.quote-offer-controls button[aria-current],.quote-offer-controls button:hover{background:#fff;color:#102e35}
+.quote-offer-controls{position:absolute;z-index:3;bottom:.45rem;right:.65rem;display:flex;align-items:center;gap:.25rem;padding:.2rem;border-radius:.45rem;background:#071e2580;backdrop-filter:blur(6px)}
+.quote-offer-controls button{min-width:1.85rem;min-height:1.85rem;padding:.15rem .35rem;border:1px solid transparent;border-radius:.3rem;background:#071e254d;color:#fff;font:inherit;font-size:.8rem;cursor:pointer}
+.quote-offer-controls button[aria-current],.quote-offer-controls button:hover{background:#ffffffe0;color:#102e35}
 .quote-offer-controls button:focus-visible{outline:2px solid #c1f5e5;outline-offset:1px}
-@media(prefers-reduced-motion:no-preference){.quote-offer-track{transition:transform .55s ease-in-out}}
+@media(prefers-reduced-motion:no-preference){
+  .quote-offer-track{transition:transform .68s cubic-bezier(.2,.75,.25,1)}
+  .quote-offer-slide:not([inert]) .quote-offer-photo{animation:quote-slide-focus .9s ease-out both}
+  .quote-offer-slide:not([inert]) .quote-offer-copy{animation:quote-slide-copy .58s .13s ease-out both}
+  .quote-offer-slide:focus-within .quote-offer-copy{animation:none}
+  @keyframes quote-slide-focus{from{transform:scale(1.09)}to{transform:scale(1)}}
+  @keyframes quote-slide-copy{from{opacity:0;transform:translateY(.65rem)}to{opacity:1;transform:translateY(0)}}
+}
 @media(max-width:640px){.quote-offer-slide{align-items:end}}
