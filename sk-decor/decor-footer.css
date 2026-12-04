@@ -1,1 +1,32 @@
-.sk-decor .footer.decor-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:1.25rem;padding-block:1rem}.decor-footer-brand img{display:block;width:2.75rem;height:auto}.decor-footer-brand p{margin:.5rem 0 0}.decor-footer-links{display:flex;flex-wrap:wrap;gap:.5rem 1.15rem}.decor-footer-links a{text-decoration:none}.decor-footer-links a:hover{text-decoration:underline;text-underline-offset:.2em}.decor-footer-return{display:inline-flex;justify-self:end;align-items:center;gap:.5rem;padding:.3rem .7rem;border:1px solid #ffffff55;border-radius:.4rem;color:white;background:linear-gradient(118deg,#062d37,#084a57 60%,#23656b);text-decoration:none}.decor-footer-return:hover{border-color:#ffffffa0}.decor-footer-return img{display:block;width:5.6rem;height:auto;filter:brightness(0) invert(1)}@media(max-width:680px){.sk-decor .footer.decor-footer{grid-template-columns:1fr;justify-items:start}.decor-footer-return{justify-self:start}}
+.sk-decor .footer.decor-footer{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(7rem,.55fr) minmax(0,1.45fr);
+  grid-template-areas:"brand links contacts" "return links contacts";
+  grid-template-rows:auto 1fr;
+  align-items:start;
+  gap:.8rem clamp(1.25rem,4vw,3.5rem);
+  padding-block:clamp(1.35rem,3vw,2rem);
+}
+.decor-footer-brand{grid-area:brand}
+.decor-footer-brand img{display:block;width:2.75rem;height:auto}
+.decor-footer-brand p{margin:.5rem 0 0;max-width:24ch}
+.decor-footer-links{grid-area:links;display:flex;flex-direction:column;align-items:flex-start;gap:.55rem}
+.decor-footer-links a{text-decoration:none}
+.decor-footer-links a:hover{text-decoration:underline;text-underline-offset:.2em}
+.decor-footer-return{
+  grid-area:return;display:inline-flex;justify-self:start;align-items:center;gap:.5rem;
+  padding:.3rem .7rem;border:1px solid #ffffff55;border-radius:.4rem;color:white;
+  background:linear-gradient(118deg,#062d37,#084a57 60%,#23656b);text-decoration:none
+}
+.decor-footer-return:hover{border-color:#ffffffa0}
+.decor-footer-return img{display:block;width:5.6rem;height:auto;filter:brightness(0) invert(1)}
+.sk-decor .footer.decor-footer>.decor-footer-contact{grid-area:contacts;min-width:0}
+@media(max-width:760px){
+  .sk-decor .footer.decor-footer{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"brand" "links" "return" "contacts";
+    grid-template-rows:auto;
+    gap:1rem;
+  }
+  .decor-footer-links{flex-direction:row;flex-wrap:wrap;gap:.5rem 1rem}
+}
