@@ -276,7 +276,14 @@ header .nav nav a[href$="sk-decor/"]:focus-visible {
 }
 
 .quote-cart-open{position:fixed;right:1rem;bottom:max(1rem,env(safe-area-inset-bottom));z-index:20;box-shadow:0 .2rem .9rem #0003;border:1px solid currentColor}
-.quote-cart-add{display:inline-flex;align-items:center;gap:.35em;margin:.2rem .2rem .2rem 0}.quote-cart-add-icon{display:inline-grid;place-items:center;width:1em;height:1em;border:1px solid currentColor;border-radius:50%;font-weight:750;line-height:1}.quote-cart-add-icon::before{content:"+"}
+.quote-cart-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px;width:min(100%,18rem)}
+.quote-cart-actions>.button{display:inline-flex;align-items:center;justify-content:center;gap:.35em;margin:0;min-height:2.75rem;padding:.45rem .6rem;text-align:center}
+.quote-cart-actions>a.button{background:#14565c;border:1px solid transparent;color:white}
+.quote-cart-actions>a.button:hover{background:#0d4147;color:white}
+.sk-decor .quote-cart-actions>a.button{background:#5b3173;color:white}
+.sk-decor .quote-cart-actions>a.button:hover{background:#452257;color:white}
+.quote-cart-add.is-added .quote-cart-add-icon::before{content:"\2713"}
+.quote-cart-add-icon{display:inline-grid;place-items:center;width:1em;height:1em;border:1px solid currentColor;border-radius:50%;font-weight:750;line-height:1}.quote-cart-add-icon::before{content:"+"}
 .quote-cart{width:min(36rem,calc(100% - 2rem));max-height:85vh;padding:clamp(1rem,4vw,1.5rem);border:1px solid var(--line);border-radius:.9rem;background:var(--brand-surface);color:var(--ink)}
 .quote-cart::backdrop{background:#10232ab3}
 .quote-cart-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}

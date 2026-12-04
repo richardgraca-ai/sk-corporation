@@ -202,9 +202,18 @@ if (homeLink && aboutLink && aboutSection) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'button quote-outline quote-cart-add';
-      button.innerHTML = '<span class="quote-cart-add-icon" aria-hidden="true"></span>Adicionar';
+      button.innerHTML = '<span class="quote-cart-add-icon" aria-hidden="true"></span><span class="quote-cart-add-label">Adicionar</span>';
       button.setAttribute('aria-label', 'Adicionar ' + name + ' ao carrinho');
+      const label = button.querySelector('.quote-cart-add-label');
+      let addedTimer;
       button.addEventListener('click', () => {
+        clearTimeout(addedTimer);
+        label.textContent = 'Adicionado';
+        button.classList.add('is-added');
+        addedTimer = setTimeout(() => {
+          label.textContent = 'Adicionar';
+          button.classList.remove('is-added');
+        }, 1600);
         const item = items.find(entry => entry.name === name && entry.brand === brand);
         if (item && item.quantity < 999) item.quantity++;
         if (!item) items.push({ name, brand, quantity: 1 });
@@ -215,7 +224,10 @@ if (homeLink && aboutLink && aboutSection) {
         feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3000);
       });
       link.dataset.cartSource = 'true';
-      link.after(button);
+      const actions = document.createElement('div');
+      actions.className = 'quote-cart-actions';
+      link.before(actions);
+      actions.append(link, button);
     }
   }
 
