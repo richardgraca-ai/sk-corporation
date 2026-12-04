@@ -273,21 +273,96 @@ if (homeLink && aboutLink && aboutSection) {
   opener.addEventListener('click', () => dialog.showModal());
   const homeHero = main.querySelector('.home-hero, .decor-hero');
   if (homeHero) {
-    const offer = document.createElement('aside');
+    const base = document.currentScript.src;
+    const decor = document.body.classList.contains('sk-decor');
+    const offer = document.createElement('section');
     offer.className = 'wrap quote-offer';
-    offer.innerHTML = '<div class="quote-offer-copy">' +
-      '<div><h2><span class="quote-offer-percent">10%</span> de desconto</h2><p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>' +
-      '<div class="quote-offer-action"><button type="button" class="button" aria-haspopup="dialog">Cadastrar-me</button>' +
-      '<small>Envio pelo WhatsApp</small></div></div>' +
-      '<img class="quote-offer-photo" alt="" width="600" height="400" loading="lazy" decoding="async">';
-    offer.querySelector('img').src = new URL('cadastro-cliente.jpg', document.currentScript.src).href;
-    offer.querySelector('button').addEventListener('click', () => {
+    offer.setAttribute('aria-label', 'Destaques');
+    offer.innerHTML = `
+      <div class="quote-offer-track">
+        <article class="quote-offer-slide">
+          <div class="quote-offer-copy">
+            <div><h2><span class="quote-offer-percent">10%</span> de desconto</h2>
+            <p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>
+            <div class="quote-offer-action">
+              <button type="button" class="button" aria-haspopup="dialog" data-offer-register>Cadastrar-me</button>
+              <small>Envio pelo WhatsApp</small>
+            </div>
+          </div>
+          <img class="quote-offer-photo" alt="" width="1536" height="1024" decoding="async">
+        </article>
+        <article class="quote-offer-slide" inert>
+          <div class="quote-offer-copy">
+            <div><h2>Mais controlo sobre o seu espa&ccedil;o</h2>
+            <p>Explore as nossas solu&ccedil;&otilde;es de seguran&ccedil;a e automa&ccedil;&atilde;o.</p></div>
+            <a class="button" data-offer-solutions>Ver solu&ccedil;&otilde;es</a>
+          </div>
+          <img class="quote-offer-photo" alt="" decoding="async">
+        </article>
+        <article class="quote-offer-slide" inert>
+          <div class="quote-offer-copy">
+            <div><h2>V&aacute;rios produtos, uma s&oacute; cota&ccedil;&atilde;o</h2>
+            <p>Re&uacute;na modelos e servi&ccedil;os no carrinho antes de enviar o pedido.</p></div>
+            <a class="button" data-offer-catalogues>Ver cat&aacute;logos</a>
+          </div>
+          <img class="quote-offer-photo" alt="" decoding="async">
+        </article>
+      </div>
+      <div class="quote-offer-controls" aria-label="Controlos dos destaques">
+        <button type="button" data-offer-prev aria-label="Destaque anterior">&lsaquo;</button>
+        <button type="button" data-offer-dot aria-label="Desconto" aria-current="true">1</button>
+        <button type="button" data-offer-dot aria-label="Seguran&ccedil;a e automa&ccedil;&atilde;o">2</button>
+        <button type="button" data-offer-dot aria-label="Carrinho de cota&ccedil;&atilde;o">3</button>
+        <button type="button" data-offer-next aria-label="Pr&oacute;ximo destaque">&rsaquo;</button>
+        <button type="button" data-offer-pause>Pausar</button>
+      </div>`;
+    const slides = [...offer.querySelectorAll('.quote-offer-slide')];
+    const dots = [...offer.querySelectorAll('[data-offer-dot]')];
+    const track = offer.querySelector('.quote-offer-track');
+    const pause = offer.querySelector('[data-offer-pause]');
+    const photos = ['cadastro-cliente.jpg', 'solucoes/cctv/instalacao.webp', 'solucoes/cctv/monitorizacao.webp'];
+    slides.forEach((slide, i) => { slide.querySelector('img').src = new URL(photos[i], base).href; });
+    offer.querySelector('[data-offer-solutions]').href = new URL(decor ? 'sk-decor/#solucoes-sk-decor' : 'solucoes/', base).href;
+    offer.querySelector('[data-offer-catalogues]').href = new URL('sk-decor/#catalogos-sk-decor', base).href;
+    offer.querySelector('[data-offer-register]').addEventListener('click', () => {
       registration.open = true;
       dialog.showModal();
       customerName.focus();
     });
+
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let active = 0;
+    let playing = !reducedMotion.matches;
+    let timer;
+    const schedule = () => {
+      clearTimeout(timer);
+      pause.textContent = playing ? 'Pausar' : 'Reproduzir';
+      if (playing && !document.hidden && !offer.matches(':hover, :focus-within') && !dialog.open) {
+        timer = setTimeout(() => show(active + 1), 7000);
+      }
+    };
+    function show(index) {
+      active = (index + slides.length) % slides.length;
+      track.style.transform = 'translateX(-' + active * 100 + '%)';
+      slides.forEach((slide, i) => { slide.inert = i !== active; });
+      dots.forEach((dot, i) => {
+        if (i === active) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+      schedule();
+    }
+    dots.forEach((dot, index) => dot.addEventListener('click', () => show(index)));
+    offer.querySelector('[data-offer-prev]').addEventListener('click', () => show(active - 1));
+    offer.querySelector('[data-offer-next]').addEventListener('click', () => show(active + 1));
+    pause.addEventListener('click', () => { playing = !playing; schedule(); });
+    for (const event of ['mouseenter', 'mouseleave', 'focusin']) offer.addEventListener(event, schedule);
+    offer.addEventListener('focusout', () => requestAnimationFrame(schedule));
+    document.addEventListener('visibilitychange', schedule);
+    dialog.addEventListener('close', schedule);
+    reducedMotion.addEventListener('change', () => { playing = !reducedMotion.matches; schedule(); });
     if (homeHero.parentElement !== main) offer.classList.remove('wrap');
     homeHero.after(offer);
+    schedule();
   }
   details.addEventListener('input', refreshLink);
   addQuoteButtons(main);
