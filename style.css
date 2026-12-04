@@ -372,4 +372,4 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-registration-submit .button:hover{background:#0d4147;color:#fff}
 @media(max-width:540px){.quote-registration form{grid-template-columns:1fr}}
 
-.sk-decor .decor-footer .decor-footer-contact{grid-column:1/-1;width:100%;margin:0}.decor-footer-contact ul{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;padding:0;margin:0;list-style:none}.decor-footer-contact a{text-underline-offset:.2em}
+.sk-decor .decor-footer .decor-footer-contact{grid-column:1/-1;width:100%;margin:0}.decor-footer-contact h2{color:#fff;font-size:1.08rem;letter-spacing:normal;margin:0 0 .6rem}.decor-footer-contact .footer-contact{color:inherit}
