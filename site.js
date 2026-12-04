@@ -119,6 +119,15 @@ if (homeLink && aboutLink && aboutSection) {
     </form>
     <p data-cart-empty>Adicione itens dos cat&aacute;logos para preparar o seu pedido.</p>
     <ul data-cart-items></ul>
+    <details class="quote-registration">
+      <summary>Cadastre-se e ganhe 10% no primeiro or&ccedil;amento</summary>
+      <p>O desconto incide sobre o valor total. Envie os dados pelo WhatsApp para a equipa confirmar o cadastro.</p>
+      <form data-cart-registration>
+        <label>Nome completo <input name="customer" autocomplete="name" required maxlength="100"></label>
+        <label>N&uacute;mero de WhatsApp <input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
+        <button type="submit" class="button">Enviar cadastro pelo WhatsApp</button>
+      </form>
+    </details>
     <div data-cart-send hidden>
       <label>Detalhes do pedido (opcional)
         <textarea rows="2" maxlength="750"></textarea>
@@ -136,14 +145,43 @@ if (homeLink && aboutLink && aboutSection) {
   const send = dialog.querySelector('[data-cart-send]');
   const details = send.querySelector('textarea');
   const submit = send.querySelector('a');
+  const registration = dialog.querySelector('.quote-registration');
+  const registrationForm = registration.querySelector('form');
+  const registrationButton = registrationForm.querySelector('button');
+  const customerName = registrationForm.elements.customer;
+  const customerPhone = registrationForm.elements.phone;
   let feedbackTimer;
 
-  function refreshLink() {
+  registrationForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const name = customerName.value.trim();
+    const phone = customerPhone.value.trim();
+    customerName.setCustomValidity(name ? '' : 'Indique o seu nome.');
+    customerPhone.setCustomValidity(/^\+?[\d ()-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 8
+      ? '' : 'Indique um n\u00famero de WhatsApp v\u00e1lido.');
+    if (!registrationForm.reportValidity()) return;
+
+    const digits = phone.replace(/\D/g, '');
+    const reference = 'SK-' + (digits.length === 9 ? '258' + digits : digits);
+    const message = 'Ol\u00e1! Gostaria de me cadastrar na SK Corporation / SK Decor e solicitar ' +
+      '10% de desconto no valor total do meu primeiro or\u00e7amento.\n\n' +
+      'Refer\u00eancia do cadastro: ' + reference + '\nNome: ' + name + '\nWhatsApp: ' + phone +
+      (items.length ? '\n\n' + quoteMessage() : '');
+    window.open(whatsapp + encodeURIComponent(message), '_blank', 'noopener');
+  });
+  for (const field of [customerName, customerPhone]) {
+    field.addEventListener('input', () => field.setCustomValidity(''));
+  }
+
+  function quoteMessage() {
     const lines = items.map(item => '- ' + item.quantity + ' x ' + item.name + ' (' + item.brand + ')');
     const note = details.value.trim();
-    const message = 'Ol\u00e1! Gostaria de pedir uma cota\u00e7\u00e3o para os seguintes itens:\n\n' +
+    return 'Gostaria de pedir uma cota\u00e7\u00e3o para os seguintes itens:\n\n' +
       lines.join('\n') + (note ? '\n\nDetalhes: ' + note : '');
-    submit.href = whatsapp + encodeURIComponent(message);
+  }
+
+  function refreshLink() {
+    submit.href = whatsapp + encodeURIComponent('Ol\u00e1! ' + quoteMessage());
   }
 
   function save() {
@@ -156,6 +194,7 @@ if (homeLink && aboutLink && aboutSection) {
   function render() {
     empty.hidden = items.length > 0;
     send.hidden = items.length === 0;
+    registrationButton.textContent = items.length ? 'Enviar cadastro e pedir cota\u00e7\u00e3o' : 'Enviar cadastro pelo WhatsApp';
     list.replaceChildren();
     for (const [index, item] of items.entries()) {
       const row = document.createElement('li');
@@ -232,6 +271,20 @@ if (homeLink && aboutLink && aboutSection) {
   }
 
   opener.addEventListener('click', () => dialog.showModal());
+  const homeHero = main.querySelector('.home-hero, .decor-hero');
+  if (homeHero) {
+    const offer = document.createElement('aside');
+    offer.className = 'wrap quote-offer';
+    offer.innerHTML = '<strong>Ganhe 10% no valor total do primeiro or&ccedil;amento.</strong>' +
+      '<button type="button" class="button" aria-haspopup="dialog">Cadastrar-me</button>';
+    offer.querySelector('button').addEventListener('click', () => {
+      registration.open = true;
+      dialog.showModal();
+      customerName.focus();
+    });
+    if (homeHero.parentElement !== main) offer.classList.remove('wrap');
+    homeHero.after(offer);
+  }
   details.addEventListener('input', refreshLink);
   addQuoteButtons(main);
   new MutationObserver(records => {

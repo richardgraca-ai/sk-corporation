@@ -296,3 +296,11 @@ header .nav nav a[href$="sk-decor/"]:focus-visible {
 .quote-cart li input{width:4rem;font:inherit;padding:.2rem;color:var(--ink)}
 .quote-cart textarea{display:block;margin-top:.35rem}
 .quote-cart-feedback{position:fixed;right:1rem;bottom:4.4rem;z-index:20;max-width:calc(100% - 2rem);padding:.55rem .75rem;border-radius:.5rem;background:var(--deep);color:white}
+
+.quote-offer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.65rem;margin-block:1rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.65rem;background:var(--brand-light);color:var(--ink)}
+.quote-offer .button{background:var(--deep);color:white}
+.quote-offer .button:hover{background:var(--navy);color:white}
+.quote-registration{padding:.75rem;margin-bottom:1rem;border:1px solid var(--line);border-radius:.55rem}
+.quote-registration summary{cursor:pointer;font-weight:750}
+.quote-registration p{margin:.5rem 0 .75rem}
+.quote-registration input{display:block;width:100%;margin:.2rem 0 .55rem;padding:.45rem;border:1px solid #819895;border-radius:.35rem;font:inherit;color:var(--ink);background:white}
