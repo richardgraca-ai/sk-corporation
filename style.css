@@ -297,15 +297,16 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-cart textarea{display:block;margin-top:.35rem}
 .quote-cart-feedback{position:fixed;right:1rem;bottom:4.4rem;z-index:20;max-width:calc(100% - 2rem);padding:.55rem .75rem;border-radius:.5rem;background:var(--deep);color:white}
 
-.quote-offer{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(17rem,29vw,24rem);margin-block:1rem;padding:0;border-radius:.85rem;overflow:hidden;background:#102e35;color:#fff}
+.quote-offer{position:relative;isolation:isolate;display:grid;align-items:center;min-height:clamp(13.5rem,23vw,18rem);margin-block:.65rem;padding:0;border-radius:.85rem;overflow:hidden;background:#102e35;color:#fff}
 .quote-offer::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#071e25f5 0%,#071e25e8 23%,#071e258a 42%,transparent 66%);pointer-events:none}
-.quote-offer-copy{position:relative;z-index:2;display:grid;justify-items:start;align-content:center;gap:.85rem;max-width:min(29rem,46%);padding:clamp(1.2rem,4vw,2.75rem)}
+.quote-offer-copy{position:relative;z-index:2;display:grid;justify-items:start;align-content:center;gap:.6rem;max-width:min(29rem,46%);padding:clamp(1rem,3vw,2rem)}
 .quote-offer-percent{color:#c1f5e5}
 .quote-offer-percent{display:inline-block}
 @media(prefers-reduced-motion:no-preference){
   .quote-offer-percent{animation:quote-offer-pulse 2.8s ease-in-out 3}
   @keyframes quote-offer-pulse{0%,65%,100%{transform:scale(1)}32%{transform:scale(1.12)}}
 }
+.home-hero + .quote-offer + .section{padding-top:clamp(1.1rem,2.4vw,1.75rem)}
 .quote-offer-copy h2{margin:0;font-size:clamp(1.35rem,3vw,2.2rem)}
 .quote-offer-copy p{margin:.25rem 0 0}
 .quote-offer-action{display:grid;justify-items:start;gap:.15rem}
@@ -314,7 +315,7 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-offer .button:focus-visible{outline-color:#fff}
 .quote-offer .button:hover,.sk-decor .quote-offer .button:hover{background:#dff5ee;color:#12343a}
 @media(max-width:640px){
-  .quote-offer{min-height:23rem;align-items:end}
+  .quote-offer{min-height:19rem;align-items:end}
   .quote-offer-photo{object-position:center 35%}
   .quote-offer::after{background:linear-gradient(0deg,#071e25 0%,#071e25e8 34%,#071e254f 63%,transparent 82%)}
   .quote-offer-copy{max-width:100%}
