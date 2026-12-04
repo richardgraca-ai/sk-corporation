@@ -276,8 +276,9 @@ if (homeLink && aboutLink && aboutSection) {
     const offer = document.createElement('aside');
     offer.className = 'wrap quote-offer';
     offer.innerHTML = '<div class="quote-offer-copy">' +
-      '<strong>Ganhe 10% no valor total do primeiro or&ccedil;amento.</strong>' +
-      '<button type="button" class="button" aria-haspopup="dialog">Cadastrar-me</button></div>' +
+      '<div><h2>10% de desconto</h2><p>Sobre o valor total do primeiro or&ccedil;amento.</p></div>' +
+      '<div class="quote-offer-action"><button type="button" class="button" aria-haspopup="dialog">Cadastrar-me</button>' +
+      '<small>Envio pelo WhatsApp</small></div></div>' +
       '<img class="quote-offer-photo" alt="" width="600" height="400" loading="lazy" decoding="async">';
     offer.querySelector('img').src = new URL('cadastro-cliente.jpg', document.currentScript.src).href;
     offer.querySelector('button').addEventListener('click', () => {
