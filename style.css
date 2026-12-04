@@ -274,3 +274,18 @@ header .nav nav a[href$="sk-decor/"]:focus-visible {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+.quote-cart-open{position:fixed;right:1rem;bottom:max(1rem,env(safe-area-inset-bottom));z-index:20;box-shadow:0 .2rem .9rem #0003;border:1px solid currentColor}
+.quote-cart-add{margin:.2rem .2rem .2rem 0}
+.quote-cart{width:min(36rem,calc(100% - 2rem));max-height:85vh;padding:clamp(1rem,4vw,1.5rem);border:1px solid var(--line);border-radius:.9rem;background:var(--brand-surface);color:var(--ink)}
+.quote-cart::backdrop{background:#10232ab3}
+.quote-cart-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
+.quote-cart-header h2{margin:0;font-size:1.3rem}
+.quote-cart ul{list-style:none;padding:0;margin:0 0 1rem}
+.quote-cart li{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.65rem 0;border-bottom:1px solid var(--line)}
+.quote-cart li>div{flex:1 1 12rem;overflow-wrap:anywhere}
+.quote-cart li small{display:block;color:var(--muted)}
+.quote-cart li label{margin:0}
+.quote-cart li input{width:4rem;font:inherit;padding:.2rem;color:var(--ink)}
+.quote-cart textarea{display:block;margin-top:.35rem}
+.quote-cart-feedback{position:fixed;right:1rem;bottom:4.4rem;z-index:20;max-width:calc(100% - 2rem);padding:.55rem .75rem;border-radius:.5rem;background:var(--deep);color:white}

@@ -86,3 +86,148 @@ if (homeLink && aboutLink && aboutSection) {
   window.addEventListener('hashchange', scheduleActiveLinkUpdate);
   window.addEventListener('pageshow', scheduleActiveLinkUpdate);
 }
+
+(() => {
+  const main = document.querySelector('main');
+  const dialog = document.createElement('dialog');
+  if (!main || typeof dialog.showModal !== 'function') return;
+
+  const storageKey = 'sk-quote-cart-v1';
+  const whatsapp = 'https://wa.me/258873803866?text=';
+  let items = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) {
+      items = saved.filter(item => item && typeof item.name === 'string' &&
+        ['SK Corporation', 'SK Decor'].includes(item.brand) &&
+        Number.isSafeInteger(item.quantity) && item.quantity > 0 && item.quantity <= 999);
+    }
+  } catch {
+    // The cart still works during this visit if browser storage is unavailable.
+  }
+
+  const opener = document.createElement('button');
+  opener.className = 'button quote-cart-open';
+  opener.type = 'button';
+  opener.setAttribute('aria-haspopup', 'dialog');
+  dialog.className = 'quote-cart';
+  dialog.setAttribute('aria-labelledby', 'quote-cart-title');
+  dialog.innerHTML = `
+    <form method="dialog" class="quote-cart-header">
+      <h2 id="quote-cart-title">Carrinho de cota&ccedil;&atilde;o</h2>
+      <button type="submit" class="button quote-outline" autofocus>Fechar</button>
+    </form>
+    <p data-cart-empty>Adicione itens dos cat&aacute;logos para preparar o seu pedido.</p>
+    <ul data-cart-items></ul>
+    <div data-cart-send hidden>
+      <label>Detalhes do pedido (opcional)
+        <textarea rows="2" maxlength="750"></textarea>
+      </label>
+      <a class="button" data-cart-whatsapp target="_blank" rel="noopener">Pedir cota&ccedil;&atilde;o pelo WhatsApp</a>
+    </div>`;
+  const feedback = document.createElement('div');
+  feedback.className = 'quote-cart-feedback';
+  feedback.setAttribute('role', 'status');
+  feedback.hidden = true;
+  document.body.append(opener, dialog, feedback);
+
+  const list = dialog.querySelector('[data-cart-items]');
+  const empty = dialog.querySelector('[data-cart-empty]');
+  const send = dialog.querySelector('[data-cart-send]');
+  const details = send.querySelector('textarea');
+  const submit = send.querySelector('a');
+  let feedbackTimer;
+
+  function refreshLink() {
+    const lines = items.map(item => '- ' + item.quantity + ' x ' + item.name + ' (' + item.brand + ')');
+    const note = details.value.trim();
+    const message = 'Ol\u00e1! Gostaria de pedir uma cota\u00e7\u00e3o para os seguintes itens:\n\n' +
+      lines.join('\n') + (note ? '\n\nDetalhes: ' + note : '');
+    submit.href = whatsapp + encodeURIComponent(message);
+  }
+
+  function save() {
+    try { localStorage.setItem(storageKey, JSON.stringify(items)); } catch {}
+    const count = items.reduce((total, item) => total + item.quantity, 0);
+    opener.textContent = 'Carrinho de cota\u00e7\u00e3o (' + count + ')';
+    refreshLink();
+  }
+
+  function render() {
+    empty.hidden = items.length > 0;
+    send.hidden = items.length === 0;
+    list.replaceChildren();
+    for (const [index, item] of items.entries()) {
+      const row = document.createElement('li');
+      row.innerHTML = '<div><strong></strong><small></small></div>' +
+        '<label>Qtd. <input type="number" min="1" max="999" step="1" required></label>' +
+        '<button class="button quote-outline" type="button">Remover</button>';
+      row.querySelector('strong').textContent = item.name;
+      row.querySelector('small').textContent = item.brand;
+      const quantity = row.querySelector('input');
+      quantity.value = item.quantity;
+      quantity.setAttribute('aria-label', 'Quantidade de ' + item.name);
+      quantity.addEventListener('change', () => {
+        item.quantity = quantity.validity.valid ? quantity.valueAsNumber : item.quantity;
+        quantity.value = item.quantity;
+        save();
+      });
+      const remove = row.querySelector('button');
+      remove.setAttribute('aria-label', 'Remover ' + item.name);
+      remove.addEventListener('click', () => {
+        items.splice(index, 1);
+        render();
+        (list.children[Math.min(index, items.length - 1)]?.querySelector('button') ||
+          dialog.querySelector('button')).focus();
+      });
+      list.append(row);
+    }
+    save();
+  }
+
+  function addQuoteButtons(root) {
+    const links = root.matches('a[href]') ? [root] : root.querySelectorAll('a[href]');
+    for (const link of links) {
+      if (link.dataset.cartSource) continue;
+      const url = new URL(link.href);
+      const service = url.origin === location.origin && url.pathname.endsWith('/contactos/') &&
+        url.searchParams.get('solucao');
+      const subject = url.protocol === 'mailto:' && url.pathname === 'comercial@sk-decor.com' &&
+        url.searchParams.get('subject');
+      const decorItem = subject && subject.match(/^Pedido de proposta SK Decor\s+(?:\u2014|-)\s+(.+)$/i)?.[1];
+      if (!service && !decorItem) continue;
+      const model = service && url.searchParams.get('modelo');
+      const name = decorItem || (model ? service + ' \u2014 ' + model : service);
+      const brand = decorItem ? 'SK Decor' : 'SK Corporation';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button quote-outline quote-cart-add';
+      button.textContent = '+ Adicionar';
+      button.setAttribute('aria-label', 'Adicionar ' + name + ' ao carrinho');
+      button.addEventListener('click', () => {
+        const item = items.find(entry => entry.name === name && entry.brand === brand);
+        if (item && item.quantity < 999) item.quantity++;
+        if (!item) items.push({ name, brand, quantity: 1 });
+        render();
+        feedback.hidden = false;
+        feedback.textContent = item ? name + ' \u00b7 quantidade: ' + item.quantity : name + ' adicionado ao carrinho.';
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3000);
+      });
+      link.dataset.cartSource = 'true';
+      link.after(button);
+    }
+  }
+
+  opener.addEventListener('click', () => dialog.showModal());
+  details.addEventListener('input', refreshLink);
+  addQuoteButtons(main);
+  new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) addQuoteButtons(node);
+      }
+    }
+  }).observe(main, { childList: true, subtree: true });
+  render();
+})();
