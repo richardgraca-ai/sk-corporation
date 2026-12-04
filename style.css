@@ -355,3 +355,7 @@ header .nav a[href$="sk-decor/"]:not(.brand):focus-visible {
 .quote-registration-result{padding:.6rem .75rem;border-radius:.45rem;background:var(--brand-light)}
 .quote-registration-result p{margin:0 0 .45rem}
 @media(max-width:540px){.quote-registration form{grid-template-columns:1fr}}
+
+.quote-registration-phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.2rem .5rem;grid-column:1/-1}
+.quote-registration-phone small,.quote-registration-address{grid-column:1/-1}
+.quote-registration-phone select{display:block;width:100%;margin:.2rem 0 0;padding:.45rem;border:1px solid #819895;border-radius:.35rem;font:inherit;color:var(--ink);background:white}

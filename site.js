@@ -124,8 +124,13 @@ if (homeLink && aboutLink && aboutSection) {
       <p>Confirme o envio no WhatsApp e no e-mail.</p>
       <form data-cart-registration>
         <label>Nome completo <input name="customer" autocomplete="name" required maxlength="100"></label>
-        <label>N&uacute;mero de WhatsApp <input name="phone" type="tel" autocomplete="tel" required maxlength="24"></label>
+        <div class="quote-registration-phone">
+          <label>Pa&iacute;s / indicativo <select name="country" autocomplete="country"></select></label>
+          <label>N&uacute;mero de WhatsApp <input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" aria-describedby="registration-phone-hint" required maxlength="24"></label>
+          <small id="registration-phone-hint"></small>
+        </div>
         <label>E-mail <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label class="quote-registration-address">Cidade ou morada <input name="address" autocomplete="street-address" required maxlength="180"></label>
         <button type="submit" class="button">Preparar envio</button>
         <div class="quote-registration-result" data-registration-fallback hidden><p role="status">Mensagem preparada. Confirme o envio em cada aplica&ccedil;&atilde;o.</p><div class="service-actions"><a class="button quote-outline" data-registration-wa target="_blank" rel="noopener">Abrir WhatsApp</a><a class="button quote-outline" data-registration-mail>Abrir e-mail</a></div></div>
       </form>
@@ -153,6 +158,26 @@ if (homeLink && aboutLink && aboutSection) {
   const customerName = registrationForm.elements.customer;
   const customerPhone = registrationForm.elements.phone;
   const customerEmail = registrationForm.elements.email;
+  const address = registrationForm.elements.address;
+  const country = registrationForm.elements.country;
+  const phoneHint = registrationForm.querySelector('#registration-phone-hint');
+  // National mobile lengths from Google libphonenumber metadata.
+  const numberingPlans = {"AC":["247",[5]],"AD":["376",[6,9]],"AE":["971",[9],1],"AF":["93",[9],1],"AG":["1",[10]],"AI":["1",[10]],"AL":["355",[9],1],"AM":["374",[8],1],"AO":["244",[9]],"AR":["54",[10,11],1],"AS":["1",[10]],"AT":["43",[7,8,9,10,11,12,13],1],"AU":["61",[9],1],"AW":["297",[7]],"AX":["358",[6,7,8,9,10],1],"AZ":["994",[9],1],"BA":["387",[8,9],1],"BB":["1",[10]],"BD":["880",[10],1],"BE":["32",[9],1],"BF":["226",[8]],"BG":["359",[8,9],1],"BH":["973",[8]],"BI":["257",[8]],"BJ":["229",[10]],"BL":["590",[9],1],"BM":["1",[10]],"BN":["673",[7]],"BO":["591",[8],1],"BQ":["599",[7]],"BR":["55",[11],1],"BS":["1",[10]],"BT":["975",[8]],"BW":["267",[8]],"BY":["375",[9]],"BZ":["501",[7]],"CA":["1",[10]],"CC":["61",[9],1],"CD":["243",[7,9],1],"CF":["236",[8]],"CG":["242",[9]],"CH":["41",[9],1],"CI":["225",[10]],"CK":["682",[5]],"CL":["56",[9]],"CM":["237",[9]],"CN":["86",[11],1],"CO":["57",[10],1],"CR":["506",[8]],"CU":["53",[8],1],"CV":["238",[7]],"CW":["599",[7,8]],"CX":["61",[9],1],"CY":["357",[8]],"CZ":["420",[9]],"DE":["49",[10,11],1],"DJ":["253",[8]],"DK":["45",[8]],"DM":["1",[10]],"DO":["1",[10]],"DZ":["213",[9],1],"EC":["593",[9],1],"EE":["372",[7,8]],"EG":["20",[10],1],"EH":["212",[9],1],"ER":["291",[7],1],"ES":["34",[9]],"ET":["251",[9],1],"FI":["358",[6,7,8,9,10],1],"FJ":["679",[7]],"FK":["500",[5]],"FM":["691",[7]],"FO":["298",[6]],"FR":["33",[9],1],"GA":["241",[7,8]],"GB":["44",[10],1],"GD":["1",[10]],"GE":["995",[9],1],"GF":["594",[9],1],"GG":["44",[10],1],"GH":["233",[9],1],"GI":["350",[8]],"GL":["299",[6]],"GM":["220",[7,9]],"GN":["224",[9]],"GP":["590",[9],1],"GQ":["240",[9]],"GR":["30",[10]],"GT":["502",[8]],"GU":["1",[10]],"GW":["245",[9]],"GY":["592",[7]],"HK":["852",[8]],"HN":["504",[8]],"HR":["385",[8,9],1],"HT":["509",[8]],"HU":["36",[9]],"ID":["62",[9,10,11,12],1],"IE":["353",[9],1],"IL":["972",[9],1],"IM":["44",[10],1],"IN":["91",[10],1],"IO":["246",[7]],"IQ":["964",[10],1],"IR":["98",[10],1],"IS":["354",[7,9]],"IT":["39",[9,10]],"JE":["44",[10],1],"JM":["1",[10]],"JO":["962",[9],1],"JP":["81",[10],1],"KE":["254",[9],1],"KG":["996",[9],1],"KH":["855",[8,9],1],"KI":["686",[8],1],"KM":["269",[7]],"KN":["1",[10]],"KP":["850",[10],1],"KR":["82",[9,10],1],"KW":["965",[8]],"KY":["1",[10]],"KZ":["7",[10]],"LA":["856",[9,10],1],"LB":["961",[7,8],1],"LC":["1",[10]],"LI":["423",[7,9],1],"LK":["94",[9],1],"LR":["231",[7,9],1],"LS":["266",[8]],"LT":["370",[8],1],"LU":["352",[9]],"LV":["371",[8]],"LY":["218",[9],1],"MA":["212",[9],1],"MC":["377",[8,9],1],"MD":["373",[8],1],"ME":["382",[8],1],"MF":["590",[9],1],"MG":["261",[9],1],"MH":["692",[7]],"MK":["389",[8],1],"ML":["223",[8]],"MM":["95",[7,8,9,10],1],"MN":["976",[8],1],"MO":["853",[8]],"MP":["1",[10]],"MQ":["596",[9],1],"MR":["222",[8]],"MS":["1",[10]],"MT":["356",[8]],"MU":["230",[8]],"MV":["960",[7]],"MW":["265",[9],1],"MX":["52",[10]],"MY":["60",[9,10],1],"MZ":["258",[9]],"NA":["264",[9],1],"NC":["687",[6]],"NE":["227",[8]],"NF":["672",[6]],"NG":["234",[10],1],"NI":["505",[8]],"NL":["31",[9,11],1],"NO":["47",[8]],"NP":["977",[10],1],"NR":["674",[7]],"NU":["683",[4,7]],"NZ":["64",[8,9,10],1],"OM":["968",[8]],"PA":["507",[7,8]],"PE":["51",[9],1],"PF":["689",[8]],"PG":["675",[8]],"PH":["63",[10],1],"PK":["92",[10],1],"PL":["48",[9]],"PM":["508",[6,9],1],"PR":["1",[10]],"PS":["970",[9],1],"PT":["351",[9]],"PW":["680",[7]],"PY":["595",[9],1],"QA":["974",[8]],"RE":["262",[9],1],"RO":["40",[9],1],"RS":["381",[8,9,10],1],"RU":["7",[10]],"RW":["250",[9],1],"SA":["966",[9],1],"SB":["677",[5,7]],"SC":["248",[7]],"SD":["249",[9],1],"SE":["46",[9],1],"SG":["65",[8]],"SH":["290",[5]],"SI":["386",[8],1],"SJ":["47",[8]],"SK":["421",[9],1],"SL":["232",[8],1],"SM":["378",[8]],"SN":["221",[9]],"SO":["252",[7,8,9],1],"SR":["597",[7]],"SS":["211",[9],1],"ST":["239",[7]],"SV":["503",[8]],"SX":["1",[10]],"SY":["963",[9],1],"SZ":["268",[8]],"TA":["290",[4]],"TC":["1",[10]],"TD":["235",[8]],"TG":["228",[8]],"TH":["66",[9],1],"TJ":["992",[9]],"TK":["690",[4,5,6,7]],"TL":["670",[8]],"TM":["993",[8]],"TN":["216",[8]],"TO":["676",[7]],"TR":["90",[10],1],"TT":["1",[10]],"TV":["688",[6,7]],"TW":["886",[9],1],"TZ":["255",[9],1],"UA":["380",[9],1],"UG":["256",[9],1],"US":["1",[10]],"UY":["598",[8],1],"UZ":["998",[9]],"VA":["39",[9,10]],"VC":["1",[10]],"VE":["58",[10],1],"VG":["1",[10]],"VI":["1",[10]],"VN":["84",[9],1],"VU":["678",[7]],"WF":["681",[6]],"WS":["685",[7,10]],"XK":["383",[8],1],"YE":["967",[9],1],"YT":["262",[9],1],"ZA":["27",[9],1],"ZM":["260",[9],1],"ZW":["263",[9],1]};
+  const regionNames = new Intl.DisplayNames(['pt'], { type: 'region' });
+  const regions = Object.keys(numberingPlans).sort((a, b) => regionNames.of(a).localeCompare(regionNames.of(b), 'pt'));
+  for (const region of regions) {
+    country.add(new Option(regionNames.of(region) + ' (+' + numberingPlans[region][0] + ')', region));
+  }
+  country.value = 'MZ';
+  const lengthLabel = lengths => lengths.join(' / ') + ' d\u00edgitos';
+  function updatePhoneHint() {
+    const [code, lengths] = numberingPlans[country.value];
+    phoneHint.textContent = '+' + code + ' \u00b7 ' + lengthLabel(lengths) + ' sem o indicativo.';
+    customerPhone.placeholder = lengthLabel(lengths);
+    customerPhone.setCustomValidity('');
+  }
+  country.addEventListener('change', updatePhoneHint);
+  updatePhoneHint();
   const registrationFallback = registrationForm.querySelector('[data-registration-fallback]');
   const registrationWhatsApp = registrationForm.querySelector('[data-registration-wa]');
   const registrationEmail = registrationForm.querySelector('[data-registration-mail]');
@@ -166,18 +191,26 @@ if (homeLink && aboutLink && aboutSection) {
   registrationForm.addEventListener('submit', event => {
     event.preventDefault();
     const name = customerName.value.trim();
-    const phone = customerPhone.value.trim();
+    const entered = customerPhone.value.trim();
+    const [code, lengths, trunkZero] = numberingPlans[country.value];
+    const international = entered.startsWith('+') || entered.startsWith('00');
+    let national = (entered.startsWith('00') ? entered.slice(2) : entered).replace(/\D/g, '');
+    const prefixMatches = !international || national.startsWith(code);
+    if (international && prefixMatches) national = national.slice(code.length);
+    if (!international && trunkZero && national.startsWith('0') && !lengths.includes(national.length)) national = national.slice(1);
+    const phone = '+' + code + national;
+    const cityOrAddress = address.value.trim();
     const email = customerEmail.value.trim();
     customerName.setCustomValidity(name ? '' : 'Indique o seu nome.');
-    customerPhone.setCustomValidity(/^\+?[\d ()-]+$/.test(phone) && phone.replace(/\D/g, '').length >= 8
-      ? '' : 'Indique um n\u00famero de WhatsApp v\u00e1lido.');
+    customerPhone.setCustomValidity(prefixMatches && /^\+?[\d ().-]+$/.test(entered) && lengths.includes(national.length)
+      ? '' : 'Para ' + regionNames.of(country.value) + ', indique ' + lengthLabel(lengths) + ' sem o indicativo.');
+    address.setCustomValidity(cityOrAddress ? '' : 'Indique a cidade ou a morada.');
     if (!registrationForm.reportValidity()) return;
 
-    const digits = phone.replace(/\D/g, '');
-    const reference = 'SK-' + (digits.length === 9 ? '258' + digits : digits);
+    const reference = 'SK-' + code + national;
     const message = 'Ol\u00e1! Gostaria de me cadastrar na SK Corporation / SK Decor e solicitar ' +
       '10% de desconto no valor total do meu primeiro or\u00e7amento.\n\n' +
-      'Refer\u00eancia do cadastro: ' + reference + '\nNome: ' + name + '\nWhatsApp: ' + phone + '\nE-mail: ' + email +
+      'Refer\u00eancia do cadastro: ' + reference + '\nNome: ' + name + '\nWhatsApp: ' + phone + '\nE-mail: ' + email + '\nCidade ou morada: ' + cityOrAddress +
       (items.length ? '\n\n' + quoteMessage() : '');
     registrationWhatsApp.href = whatsapp + encodeURIComponent(message);
     const subject = 'Cadastro SK - ' + reference;
@@ -188,7 +221,7 @@ if (homeLink && aboutLink && aboutSection) {
     registrationEmail.click();
   });
   registrationForm.addEventListener('input', clearRegistrationLinks);
-  for (const field of [customerName, customerPhone]) {
+  for (const field of [customerName, customerPhone, address]) {
     field.addEventListener('input', () => field.setCustomValidity(''));
   }
 
