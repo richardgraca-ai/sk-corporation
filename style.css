@@ -137,7 +137,7 @@ header .brand img{filter:brightness(0) invert(1)}
 .footer-nav a{text-decoration:none;overflow-wrap:anywhere}
 .footer-nav a:hover,.footer-nav a:focus-visible{text-decoration:underline;text-underline-offset:.2em;color:var(--accent)}
 .footer-layout a:focus-visible{outline-color:var(--accent)}
-.footer-layout .footer-social{flex-wrap:wrap}
+.footer-layout .footer-social{flex-wrap:wrap}.footer-phones{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}.footer-phones .footer-contact{white-space:nowrap}
 @media(max-width:760px){.footer.footer-layout{grid-template-columns:1fr;gap:1.4rem}.footer-nav{grid-row:3}}
 
 /* Links between the SK Corporation and SK Decor headers. */
