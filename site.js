@@ -332,6 +332,18 @@ if (homeLink && aboutLink && aboutSection) {
     if (registrationOnly) customerName.focus();
   }
 
+  main.addEventListener('sk:custom-quote', event => {
+    const request = event.detail;
+    if (!request || typeof request.name !== 'string' || !request.name.trim() || request.name.length > 1800) return;
+    const quantity = Number(request.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999) return;
+    const name = request.name.trim();
+    const existing = items.find(item => item.brand === 'SK Corporation' && item.name === name);
+    if (existing) existing.quantity = Math.min(999, existing.quantity + quantity);
+    else items.push({name, brand:'SK Corporation', quantity});
+    render();
+    openCart();
+  });
   opener.addEventListener('click', () => openCart());
   const homeHero = main.querySelector('.home-hero');
   if (homeHero) {
