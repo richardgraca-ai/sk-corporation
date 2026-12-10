@@ -24,8 +24,12 @@
 .solutions-head h1{margin-bottom:.55rem}
 @media(min-width:761px){
   .solutions-head{padding-inline-end:13rem}
-  .solutions-head::after{content:"";position:absolute;inset-block-start:50%;inset-inline-end:clamp(2rem,6vw,5rem);width:clamp(7rem,14vw,10rem);aspect-ratio:1;transform:translateY(-50%);background:var(--accent);mask:url("../sk-symbol.png") center/contain no-repeat;opacity:.16;pointer-events:none;z-index:-1}
+  .solutions-head::before,.solutions-head::after{content:"";position:absolute;inset-block-start:50%;inset-inline-end:clamp(2rem,6vw,5rem);width:clamp(7rem,14vw,10rem);aspect-ratio:1;transform:translateY(-50%);background:var(--accent);mask:url("../sk-symbol.png") center/contain no-repeat;opacity:.16;pointer-events:none;z-index:-1}
+  .solutions-head::before{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,23% 34%,23% 66%,76% 66%,76% 34%,23% 34%,0 0);animation:sk-ring-turn 16s linear infinite}
+  .solutions-head::after{clip-path:inset(34% 24% 34% 23%)}
+  @media(prefers-reduced-motion:reduce){.solutions-head::before{animation:none}}
 }
+@keyframes sk-ring-turn{from{transform:translateY(-50%) rotate(0deg)}to{transform:translateY(-50%) rotate(360deg)}}
 </style>
 <style>.why-sk img.why-sk-panorama.why-sk-automation{display:block;width:100%;height:auto;aspect-ratio:3 / 1;object-fit:contain}</style><style>.access-photo-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}.access-photo-frame{position:relative;overflow:hidden;border-radius:.75rem;height:clamp(7rem,17vw,12.5rem)}.access-photo-frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}.access-photo-motor{background:#d9d9d7}.access-photo-motor img{object-fit:contain;transform:scale(1.22);transform-origin:center}@media(max-width:480px){.access-photo-pair{gap:.45rem}.access-photo-frame{height:6.75rem}.access-photo-motor img{transform:scale(1.06)}}</style><style>
 #area-1 .automation-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
