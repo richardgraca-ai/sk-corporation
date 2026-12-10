@@ -106,6 +106,30 @@ if (homeLink && aboutLink && aboutSection) {
     // The cart still works during this visit if browser storage is unavailable.
   }
 
+  const attachmentDB = () => new Promise((resolve,reject) => {
+    const req = indexedDB.open('sk-quote-attachments',1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  async function attachmentAction(mode,key,value) {
+    const db = await attachmentDB();
+    try { return await new Promise((resolve,reject) => {
+      const tx=db.transaction('files',mode==='get'?'readonly':'readwrite');
+      const store=tx.objectStore('files');
+      const req=mode==='get'?store.get(key):mode==='put'?store.put(value,key):store.delete(key);
+      tx.oncomplete=()=>resolve(req.result);
+      tx.onerror=()=>reject(tx.error);
+      tx.onabort=()=>reject(tx.error);
+    }); } finally {db.close();}
+  }
+  main.addEventListener('sk:store-attachments',event => {
+    const {files,resolve,reject}=event.detail;
+    (async()=>{const records=[]; try {
+      for(const file of files){const id=crypto.randomUUID();await attachmentAction('put',id,file);records.push({id,name:file.name,size:file.size,type:file.type});}
+      resolve(records);
+    }catch(error){for(const record of records)await attachmentAction('delete',record.id).catch(()=>{});reject(error)}})();
+  });
   const opener = document.createElement('button');
   opener.className = 'button quote-cart-open';
   opener.type = 'button';
@@ -226,7 +250,7 @@ if (homeLink && aboutLink && aboutSection) {
   }
 
   function quoteMessage() {
-    const lines = items.map(item => '- ' + item.quantity + ' x ' + item.name + ' (' + item.brand + ')');
+    const lines = items.map(item => '- ' + item.quantity + ' x ' + item.name + ' (' + item.brand + ')' + (item.attachments?.length ? '\n  Anexos a enviar: ' + item.attachments.map(a=>a.name).join(', ') : ''));
     const note = details.value.trim();
     return 'Gostaria de pedir uma cota\u00e7\u00e3o para os seguintes itens:\n\n' +
       lines.join('\n') + (note ? '\n\nDetalhes: ' + note : '');
@@ -256,6 +280,17 @@ if (homeLink && aboutLink && aboutSection) {
         '<button class="button quote-outline" type="button">Remover</button>';
       row.querySelector('strong').textContent = item.name;
       row.querySelector('small').textContent = item.brand;
+      if (Array.isArray(item.attachments) && item.attachments.length) {
+        const area=document.createElement('div');area.style.cssText='display:grid;gap:.35rem;margin-top:.5rem;overflow-wrap:anywhere';
+        const hint=document.createElement('small');hint.textContent='Anexos guardados neste dispositivo. Envie-os também no WhatsApp.';area.append(hint);
+        for(const attachment of item.attachments){
+          const link=document.createElement('button');link.type='button';link.className='button quote-outline';link.style.cssText='font-size:.8rem;padding:.35rem .55rem;text-align:left;white-space:normal';
+          link.textContent='↧ '+attachment.name;link.title='Descarregar ficheiro para anexar no WhatsApp';
+          link.addEventListener('click',async()=>{try{const blob=await attachmentAction('get',attachment.id);if(!blob)throw Error();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=attachment.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}catch{link.textContent='Ficheiro indisponível — '+attachment.name}});
+          area.append(link);
+        }
+        row.firstElementChild.append(area);
+      }
       const quantity = row.querySelector('input');
       quantity.value = item.quantity;
       quantity.setAttribute('aria-label', 'Quantidade de ' + item.name);
@@ -267,6 +302,7 @@ if (homeLink && aboutLink && aboutSection) {
       const remove = row.querySelector('button');
       remove.setAttribute('aria-label', 'Remover ' + item.name);
       remove.addEventListener('click', () => {
+        for(const attachment of item.attachments||[]) attachmentAction('delete',attachment.id).catch(()=>{});
         items.splice(index, 1);
         render();
         (list.children[Math.min(index, items.length - 1)]?.querySelector('button') ||
@@ -338,9 +374,10 @@ if (homeLink && aboutLink && aboutSection) {
     const quantity = Number(request.quantity);
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999) return;
     const name = request.name.trim();
-    const existing = items.find(item => item.brand === 'SK Corporation' && item.name === name);
+    const attachments=Array.isArray(request.attachments)?request.attachments:[];
+    const existing = !attachments.length && items.find(item => item.brand === 'SK Corporation' && item.name === name && !item.attachments?.length);
     if (existing) existing.quantity = Math.min(999, existing.quantity + quantity);
-    else items.push({name, brand:'SK Corporation', quantity});
+    else items.push({name, brand:'SK Corporation', quantity, attachments});
     render();
     openCart();
   });
