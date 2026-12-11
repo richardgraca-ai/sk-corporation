@@ -265,6 +265,7 @@ if (homeLink && aboutLink && aboutSection) {
     const count = items.reduce((total, item) => total + item.quantity, 0);
     opener.textContent = 'Carrinho de cota\u00e7\u00e3o (' + count + ')';
     refreshLink();
+    syncGateSelections();
   }
 
   function render() {
@@ -313,6 +314,50 @@ if (homeLink && aboutLink && aboutSection) {
     save();
   }
 
+  function syncGateSelections() {
+    for (const button of main.querySelectorAll('[data-gate-selection]')) {
+      const selected = items.some(item => item.name === button.dataset.gateSelection && item.brand === 'SK Corporation');
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+      button.title = selected ? 'Remover do carrinho' : 'Adicionar ao carrinho';
+      button.setAttribute('aria-label', (selected ? 'Remover ' : 'Adicionar ') + button.dataset.gateSelection + (selected ? ' do carrinho' : ' ao carrinho'));
+    }
+  }
+  function compactGateActions(link, name, brand) {
+    const info = link.closest('.gate-info');
+    const customize = info?.querySelector('[data-metal-custom]');
+    if (!customize || brand !== 'SK Corporation') return false;
+    const actions = document.createElement('div');
+    actions.className = 'gate-compact-actions';
+    const select = document.createElement('button');
+    select.type = 'button';
+    select.className = 'gate-icon-action gate-select';
+    select.dataset.gateSelection = name;
+    select.innerHTML = '<svg class="gate-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="gate-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+    select.addEventListener('click', () => {
+      const index = items.findIndex(item => item.name === name && item.brand === brand);
+      if (index >= 0) {
+        for (const attachment of items[index].attachments || []) attachmentAction('delete', attachment.id).catch(()=>{});
+        items.splice(index, 1);
+      } else items.push({name,brand,quantity:1});
+      render();
+      feedback.hidden = false;
+      feedback.textContent = name + (index >= 0 ? ' removido do carrinho.' : ' adicionado ao carrinho.');
+      clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 3000);
+    });
+    customize.className = 'gate-icon-action gate-customize';
+    customize.title = 'Personalizar modelo';
+    customize.setAttribute('aria-label', 'Personalizar ' + (customize.dataset.model || name));
+    customize.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--paper)"/><circle cx="16" cy="12" r="2" fill="var(--paper)"/><circle cx="10" cy="18" r="2" fill="var(--paper)"/></svg>';
+    link.classList.add('gate-quote-link');
+    link.dataset.cartSource = 'true';
+    customize.before(actions);
+    actions.append(link, customize, select);
+    syncGateSelections();
+    return true;
+  }
+
   function addQuoteButtons(root) {
     const links = root.matches('a[href]') ? [root] : root.querySelectorAll('a[href]');
     for (const link of links) {
@@ -327,6 +372,7 @@ if (homeLink && aboutLink && aboutSection) {
       const model = service && url.searchParams.get('modelo');
       const name = decorItem || (model ? service + ' \u2014 ' + model : service);
       const brand = decorItem ? 'SK Decor' : 'SK Corporation';
+      if (link.closest('.gate-card') && compactGateActions(link, name, brand)) continue;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'button quote-outline quote-cart-add';
