@@ -163,7 +163,7 @@ if (homeLink && aboutLink && aboutSection) {
       <label>Detalhes do pedido (opcional)
         <textarea rows="2" maxlength="750"></textarea>
       </label>
-      <a class="button" data-cart-whatsapp target="_blank" rel="noopener">Pedir cota&ccedil;&atilde;o pelo WhatsApp</a>
+      <div class="service-actions"><button class="button" type="button" data-cart-share hidden>Partilhar cotação com anexos</button><a class="button" data-cart-whatsapp target="_blank" rel="noopener">Pedir cota&ccedil;&atilde;o pelo WhatsApp</a></div><p data-cart-share-status role="status" hidden style="font-size:.9rem;margin:.5rem 0 0"></p>
     </div>`;
   const feedback = document.createElement('div');
   feedback.className = 'quote-cart-feedback';
@@ -176,6 +176,54 @@ if (homeLink && aboutLink && aboutSection) {
   const send = dialog.querySelector('[data-cart-send]');
   const details = send.querySelector('textarea');
   const submit = send.querySelector('a');
+  const shareButton = send.querySelector('[data-cart-share]');
+  const shareStatus = send.querySelector('[data-cart-share-status]');
+  let shareFiles = [], shareGeneration = 0;
+  const setShareStatus = message => { shareStatus.hidden = !message; shareStatus.textContent = message; };
+  function shareData() { return {text:'Olá! '+quoteMessage(),files:shareFiles}; }
+  async function prepareQuoteShare() {
+    const generation = ++shareGeneration;
+    const records = items.flatMap(item => Array.isArray(item.attachments) ? item.attachments : []);
+    shareFiles = [];
+    shareButton.hidden = true;
+    submit.textContent = records.length ? 'Abrir WhatsApp (texto)' : 'Pedir cotação pelo WhatsApp';
+    if (!records.length) { setShareStatus(''); return; }
+    setShareStatus('A preparar os anexos…');
+    try {
+      const files = await Promise.all(records.map(async a => {
+        const blob = await attachmentAction('get',a.id);
+        if (!blob) throw new Error('Anexo indisponível');
+        return new File([blob],a.name,{type:a.type || blob.type || 'application/octet-stream'});
+      }));
+      if (generation !== shareGeneration) return;
+      shareFiles = files;
+      let supported = false;
+      try { supported = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare(shareData()); } catch {}
+      shareButton.hidden = !supported;
+      setShareStatus(supported ? 'Partilhe os ficheiros reais e o texto. Escolha WhatsApp e o contacto SK Corporation (+258 87 380 3866). Confirme se a mensagem e os anexos aparecem antes de enviar.' : 'Neste navegador, abra o WhatsApp pelo botão e utilize Copiar imagem para colar a fotografia (Ctrl+V), ou descarregue os anexos para os seleccionar no chat.');
+    } catch {
+      if (generation === shareGeneration) setShareStatus('Um ou mais anexos estão indisponíveis neste dispositivo. Volte a seleccionar os ficheiros antes de enviar.');
+    }
+  }
+  shareButton.addEventListener('click',async () => {
+    try {
+      await navigator.share(shareData());
+      setShareStatus('Partilha concluída no dispositivo. Confirme no WhatsApp que o texto e os ficheiros chegaram ao contacto correcto.');
+    } catch(error) {
+      if (error.name !== 'AbortError') setShareStatus('Não foi possível partilhar automaticamente. Abra o WhatsApp e copie ou descarregue as imagens para as anexar.');
+    }
+  });
+  async function pngForClipboard(attachment) {
+    const blob = await attachmentAction('get',attachment.id);
+    if (!blob) throw new Error('Anexo indisponível');
+    if (blob.type === 'image/png') return blob;
+    const bitmap = await createImageBitmap(blob);
+    try {
+      const canvas = document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+      canvas.getContext('2d').drawImage(bitmap,0,0);
+      return await new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(new Error('Conversão indisponível')),'image/png'));
+    } finally {bitmap.close();}
+  }
   const registration = dialog.querySelector('.quote-registration');
   const registrationForm = registration.querySelector('form');
   const dialogTitle = dialog.querySelector('#quote-cart-title');
@@ -283,12 +331,23 @@ if (homeLink && aboutLink && aboutSection) {
       row.querySelector('small').textContent = item.brand;
       if (Array.isArray(item.attachments) && item.attachments.length) {
         const area=document.createElement('div');area.style.cssText='display:grid;gap:.35rem;margin-top:.5rem;overflow-wrap:anywhere';
-        const hint=document.createElement('small');hint.textContent='Anexos guardados neste dispositivo. Envie-os também no WhatsApp.';area.append(hint);
+        const hint=document.createElement('small');hint.textContent='Anexos disponíveis para partilhar, copiar ou descarregar.';area.append(hint);
         for(const attachment of item.attachments){
           const link=document.createElement('button');link.type='button';link.className='button quote-outline';link.style.cssText='font-size:.8rem;padding:.35rem .55rem;text-align:left;white-space:normal';
           link.textContent='↧ '+attachment.name;link.title='Descarregar ficheiro para anexar no WhatsApp';
           link.addEventListener('click',async()=>{try{const blob=await attachmentAction('get',attachment.id);if(!blob)throw Error();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=attachment.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}catch{link.textContent='Ficheiro indisponível — '+attachment.name}});
           area.append(link);
+          if ((attachment.type || '').startsWith('image/') && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
+            const copy=document.createElement('button');copy.type='button';copy.className='button quote-outline';
+            copy.style.cssText='font-size:.8rem;padding:.35rem .55rem;text-align:left;white-space:normal';
+            copy.textContent='Copiar imagem';
+            copy.addEventListener('click',async()=>{try{
+              await navigator.clipboard.write([new ClipboardItem({'image/png':pngForClipboard(attachment)})]);
+              copy.textContent='Imagem copiada';
+              setShareStatus('Abra a conversa no WhatsApp e cole a imagem (Ctrl+V ou Colar).');
+            }catch{setShareStatus('Não foi possível copiar a imagem. Utilize o botão de download para a anexar no WhatsApp.')}});
+            area.append(copy);
+          }
         }
         row.firstElementChild.append(area);
       }
@@ -300,7 +359,7 @@ if (homeLink && aboutLink && aboutSection) {
         quantity.value = item.quantity;
         save();
       });
-      const remove = row.querySelector('button');
+      const remove = row.lastElementChild;
       remove.setAttribute('aria-label', 'Remover ' + item.name);
       remove.addEventListener('click', () => {
         for(const attachment of item.attachments||[]) attachmentAction('delete',attachment.id).catch(()=>{});
@@ -312,6 +371,7 @@ if (homeLink && aboutLink && aboutSection) {
       list.append(row);
     }
     save();
+    prepareQuoteShare();
   }
 
   function syncGateSelections() {
