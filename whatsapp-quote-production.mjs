@@ -10,23 +10,24 @@ const call=async(url,opts={})=>{const r=await fetch(url,{...opts,signal:AbortSig
 const graph=(path,opts={})=>call(GRAPH+'/'+path,{...opts,headers:{Authorization:'Bearer '+WHATSAPP_TOKEN,...opts.headers}});
 const d1=async(sql,params=[])=>{const endpoint='https://api.cloudflare.com/client/v4/accounts/'+CF_ACCOUNT_ID+'/d1/database/'+CF_D1_DATABASE_ID+'/query';const data=await call(endpoint,{method:'POST',headers:{Authorization:'Bearer '+CF_D1_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql,params})});if(!data.success||!data.result?.[0]?.success)throw Error('quota_unavailable');return data.result[0].results||[];};
 export const quotaSchema='CREATE TABLE IF NOT EXISTS quote_quota (id TEXT PRIMARY KEY, month TEXT NOT NULL, day TEXT NOT NULL, units INTEGER NOT NULL CHECK(units BETWEEN 1 AND 5))';
-const clean=(v,max)=>typeof v==='string'?v.replace(/[\r\n\t]+/g,' ').replace(/ {2,}/g,' ').trim().slice(0,max):'';
+const clean=(v,max)=>typeof v==='string'?v.replace(/[\r\n\t]+/g,' ').replace(/ {2,}/g,' ').trim():'';
 async function body(req){let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>15*1024*1024)throw Error('too_large');chunks.push(chunk)}return JSON.parse(Buffer.concat(chunks));}
 async function checkCaptcha(token){if(typeof token!=='string'||token.length>2048)return false;const p=new URLSearchParams({secret:TURNSTILE_SECRET,response:token});const x=await call('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:p});return x.success===true&&x.action==='sk_quote'&&x.hostname===new URL(SITE_ORIGIN).hostname;}
 async function media(bytes,type){const form=new FormData();form.set('messaging_product','whatsapp');form.set('type',type);form.set('file',new Blob([bytes],{type}),type==='image/jpeg'?'referencia.jpg':'referencia.png');const x=await graph(PHONE+'/media',{method:'POST',body:form});if(!x.id)throw Error('upload_failed');return x.id;}
 const textParam=text=>({type:'text',text});
 export async function quoteHandler(req,res){
  if(!['/quote','/quote-status'].includes(req.url))return false;
- if(req.headers.origin!==SITE_ORIGIN){json(res,403,{ok:false,error:'origin'});return true}
+ if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN){json(res,403,{ok:false,error:'origin'});return true}
  res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);res.setHeader('Vary','Origin');
  if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.writeHead(204);res.end();return true}
  if(req.url==='/quote-status'&&req.method==='GET'){json(res,200,{enabled:configured()});return true}
  if(!configured()){json(res,503,{ok:false,error:'disabled'});return true}
- if(req.method!=='POST'||req.headers['content-type']!=='application/json'){json(res,415,{ok:false,error:'method'});return true}
+ if(req.url!=='/quote'||req.method!=='POST'||req.headers['content-type']!=='application/json'){json(res,415,{ok:false,error:'method'});return true}
  let sent=0, reference;
  try{
  const input=await body(req);
  const name=clean(input.name,100),contact=clean(input.contact,24),details=clean(input.details,600),id=input.id;
+ if(name.length>100||details.length>600||contact.length>24){json(res,400,{ok:false,error:"text_too_long"});return true}
  if(input.consent!==true||!name||!/^\+?[\d ()-]{8,24}$/.test(contact)||!details||typeof id!=='string'||!/^[0-9a-f-]{36}$/i.test(id)||!Array.isArray(input.images)||input.images.length<1||input.images.length>MAX_IMAGES){json(res,400,{ok:false,error:'invalid_quote'});return true}
  const images=input.images.map(i=>{if(!i||!['image/jpeg','image/png'].includes(i.type)||typeof i.data!=='string'||i.data.length>Math.ceil(2*1024*1024*4/3)+4||!/^[A-Za-z0-9+/]*={0,2}$/.test(i.data))throw Error('invalid_image');const bytes=Buffer.from(i.data,'base64');const valid=i.type==='image/jpeg'?bytes.subarray(0,3).equals(Buffer.from([255,216,255])):bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));if(!valid||bytes.length>2*1024*1024)throw Error('invalid_image');return {bytes,type:i.type}});
  if(!await checkCaptcha(input.challenge)){json(res,403,{ok:false,error:'captcha'});return true}
