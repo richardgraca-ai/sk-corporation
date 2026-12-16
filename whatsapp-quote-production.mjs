@@ -5,7 +5,7 @@ const GRAPH='https://graph.facebook.com/v25.0';
 const LIMIT_MONTH=900,LIMIT_DAY=30,MAX_IMAGES=5;
 const configured=()=>ENABLE_PUBLIC_QUOTES==='true'&&[WHATSAPP_TOKEN,CF_ACCOUNT_ID,CF_D1_DATABASE_ID,CF_D1_TOKEN,TURNSTILE_SECRET,SITE_ORIGIN].every(Boolean);
 const json=(res,status,result)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(result));};
-const call=async(url,opts={})=>{const r=await fetch(url,{...opts,signal:AbortSignal.timeout(20000)});const body=await r.json();if(!r.ok)throw Error('upstream_'+r.status);return body;};
+const call=async(url,opts={})=>{const r=await fetch(url,{...opts,signal:AbortSignal.timeout(20000)});const body=await r.json();if(!r.ok){if(url.includes('/message_templates')) console.info('SK template lookup',r.status,Number(body.error?.code),Number(body.error?.error_subcode));throw Error('upstream_'+r.status);}return body;};
 const graph=(path,opts={})=>call(GRAPH+'/'+path,{...opts,headers:{Authorization:'Bearer '+WHATSAPP_TOKEN,...opts.headers}});
 const d1=async(sql,params=[])=>{const endpoint='https://api.cloudflare.com/client/v4/accounts/'+CF_ACCOUNT_ID+'/d1/database/'+CF_D1_DATABASE_ID+'/query';const data=await call(endpoint,{method:'POST',headers:{Authorization:'Bearer '+CF_D1_TOKEN,'Content-Type':'application/json'},body:JSON.stringify({sql,params})});if(!data.success||!data.result?.[0]?.success)throw Error('quota_unavailable');return data.result[0].results||[];};
 export const quotaSchema='CREATE TABLE IF NOT EXISTS quote_quota (id TEXT PRIMARY KEY, month TEXT NOT NULL, day TEXT NOT NULL, units INTEGER NOT NULL CHECK(units BETWEEN 1 AND 5))';
@@ -50,7 +50,7 @@ let ready=false;
 async function probe(){
  const tests=await Promise.allSettled([
  d1('SELECT COUNT(*) AS n FROM quote_quota'),
- graph(WABA+'/message_templates?name='+TEMPLATE+'&fields=name,status,category,language,components').then(x=>x.data?.some(t=>t.name===TEMPLATE&&t.status==='APPROVED'&&t.category==='UTILITY'&&t.language===LANG&&t.components?.some(c=>c.type==='HEADER'&&c.format==='IMAGE')&&t.components.some(c=>c.type==='BODY'&&[1,2,3,4].every(i=>c.text.includes('{{'+i+'}}'))))),
+ graph(WABA+'/message_templates?name='+TEMPLATE+'&fields=name,status,category,language,components').then(x=>{console.info('SK template matches',x.data?.length);for(const t of x.data||[])console.info('SK template metadata',t.name,t.category,t.status,t.language,t.components?.map(c=>[c.type,c.format||'-',c.text?.match(/\{\{\d+\}\}/g)?.length||0].join(':')).join(','));return x.data?.some(t=>t.name===TEMPLATE&&t.status==='APPROVED'&&t.category==='UTILITY'&&t.language===LANG&&t.components?.some(c=>c.type==='HEADER'&&c.format==='IMAGE')&&t.components.some(c=>c.type==='BODY'&&[1,2,3,4].every(i=>c.text.includes('{{'+i+'}}'))))}),
  call('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:TURNSTILE_SECRET,response:'invalid'})}).then(x=>x['error-codes']?.includes('invalid-input-response'))
  ]);
  const flags=tests.map(t=>t.status==='fulfilled'?Boolean(t.value):false);
