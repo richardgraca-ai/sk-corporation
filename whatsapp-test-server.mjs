@@ -1,3 +1,4 @@
+import {quoteHandler} from './whatsapp-quote-production.mjs';
 import {createServer} from 'node:http';
 import {timingSafeEqual,createHash} from 'node:crypto';
 const {PORT=10000,WHATSAPP_TOKEN,SK_TEST_PASSWORD}=process.env;
@@ -6,6 +7,7 @@ const hash=s=>createHash('sha256').update(s).digest();
 let count=0, until=0, running=false;
 const page=`<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>SK Corporation | Teste privado</title><style>body{font:16px system-ui;background:#eff8f7;color:#103e48;margin:2rem auto;padding:1rem;max-width:640px}label{display:block;margin:1rem 0}input,button{font:inherit;padding:.7rem;max-width:95%}button{background:#80c1b7;border:0;border-radius:9px;color:#103e48;font-weight:bold}p{line-height:1.5}</style><h1>Teste privado de imagem</h1><p>Destinatário fixo: Comercial SK, +258 87 380 3866. Não está disponível para visitantes do catálogo. Envie apenas uma imagem de teste autorizada durante a janela de atendimento.</p><form id="f"><label>Senha de teste <input id="p" type="password" required autocomplete="off"></label><label>Imagem JPEG ou PNG <input id="photo" type="file" accept="image/jpeg,image/png" required></label><button>Enviar imagem de teste</button></form><p id="status" role="status"></p><script>f.onsubmit=async e=>{e.preventDefault();const button=f.querySelector('button');button.disabled=true;statusEl=document.getElementById('status');statusEl.textContent='A enviar...';try{const file=photo.files[0];if(!file||file.size>5*1024*1024)throw Error('Limite: 5 MB');const r=await fetch('/test-image',{method:'POST',headers:{'Content-Type':file.type,'X-SK-Test-Password':p.value},body:file});const j=await r.json();statusEl.textContent=j.ok?'Aceite pela Meta. Confirme a entrega no WhatsApp.':('Não enviado: '+j.error);}catch(e){statusEl.textContent='Falha no teste.'}finally{button.disabled=false;p.value=''}};</script></html>`;
 createServer(async(req,res)=>{
+ if(await quoteHandler(req,res))return;
  const reply=(status,obj)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))};
  if(req.method==='GET'&&req.url==='/health')return reply(200,{ok:true});
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});return res.end(page)}
