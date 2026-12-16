@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto';
 const { WHATSAPP_TOKEN, CF_ACCOUNT_ID, CF_D1_DATABASE_ID, CF_D1_TOKEN, TURNSTILE_SECRET, SITE_ORIGIN, ENABLE_PUBLIC_QUOTES }=process.env;
 const WABA='1477195083909506', PHONE='1545488275307651', TO='258873803866', TEMPLATE='sk_cotacao_imagem', LANG='pt_PT';
 const GRAPH='https://graph.facebook.com/v25.0';
@@ -15,6 +15,7 @@ async function checkCaptcha(token){if(typeof token!=='string'||token.length>2048
 async function media(bytes,type){const form=new FormData();form.set('messaging_product','whatsapp');form.set('type',type);form.set('file',new Blob([bytes],{type}),type==='image/jpeg'?'referencia.jpg':'referencia.png');const x=await graph(PHONE+'/media',{method:'POST',body:form});if(!x.id)throw Error('upload_failed');return x.id;}
 const textParam=text=>({type:'text',text});
 export async function quoteHandler(req,res){
+ if(req.url.split('?')[0]==='/webhook')return webhook(req,res);
  if(!['/quote','/quote-status'].includes(req.url))return false;
  if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN){json(res,403,{ok:false,error:'origin'});return true}
  res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);res.setHeader('Vary','Origin');
@@ -41,6 +42,7 @@ export async function quoteHandler(req,res){
  const mediaId=await media(image.bytes,image.type);
  const result=await graph(PHONE+'/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:TO,type:'template',template:{name:TEMPLATE,language:{code:LANG},components:[{type:'header',parameters:[{type:'image',image:{id:mediaId}}]},{type:'body',parameters:[textParam(reference),textParam(name),textParam(contact),textParam(details+' | Imagem '+(i+1)+'/'+units)]}]}})});
  if(!result.messages?.[0]?.id)throw Error('message_failed');sent++;
+ console.info('SK accepted',reference,i+1,messageTag(result.messages[0].id));
  }
  json(res,200,{ok:true,reference,accepted:sent,delivery:'pending'});return true;
  }catch(e){json(res,502,{ok:false,error:'quote_not_fully_accepted',reference,accepted:sent});return true}
@@ -59,3 +61,73 @@ async function probe(){
  if(!ready)setTimeout(probe,300000).unref();
 }
 if(SITE_ORIGIN)probe();
+
+// Only log non-reversible message tags and delivery metadata, never raw events.
+const messageTag=id=>createHash('sha256').update(id).digest('hex').slice(0,24);
+function sameToken(a,b){
+ return typeof a==='string'&&typeof b==='string'&&b.length>=16&&
+ timingSafeEqual(createHash('sha256').update(a).digest(),createHash('sha256').update(b).digest());
+}
+function signed(raw,header,secret){
+ if(!secret||!/^sha256=[a-f0-9]{64}$/.test(header||''))return false;
+ return timingSafeEqual(createHmac('sha256',secret).update(raw).digest(),Buffer.from(header.slice(7),'hex'));
+}
+function deliveryEvents(payload){
+ const events=[];
+ if(payload?.object!=='whatsapp_business_account')return events;
+ for(const entry of payload.entry||[]){
+  if(entry.id!==WABA)continue;
+  for(const change of entry.changes||[]){
+   const value=change.value;
+   if(change.field!=='messages'||value?.metadata?.phone_number_id!==PHONE)continue;
+   for(const event of value.statuses||[]){
+    if(typeof event.id!=='string'||!event.id||!['sent','delivered','read','failed'].includes(event.status))continue;
+    const codes=(event.errors||[]).map(e=>e.code).filter(Number.isSafeInteger);
+    events.push([messageTag(event.id),event.status,codes.join(',')||'-']);
+   }
+  }
+ }
+ return events;
+}
+async function webhook(req,res,env=process.env,log=console.info){
+ const {META_APP_SECRET:secret,WEBHOOK_VERIFY_TOKEN:verify}=env;
+ const end=(code,msg='')=>{res.writeHead(code,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(msg);return true};
+ try{
+ if(req.method==='GET'){
+  const q=new URL(req.url,'https://localhost').searchParams;
+  if(!verify||verify.length<16||!secret)return end(503);
+  const challenge=q.get('hub.challenge');
+  if(q.get('hub.mode')!=='subscribe'||!challenge||!sameToken(q.get('hub.verify_token'),verify))return end(403);
+  return end(200,challenge);
+ }
+ if(req.method!=='POST')return end(405);
+ if(!secret)return end(503);
+ const chunks=[];let size=0;
+ for await(const part of req){size+=part.length;if(size>3*1024*1024)return end(413);chunks.push(part)}
+ const raw=Buffer.concat(chunks);
+ if(!signed(raw,req.headers['x-hub-signature-256'],secret))return end(403);
+ for(const event of deliveryEvents(JSON.parse(raw.toString('utf8'))))log('SK delivery',...event);
+ return end(200,'OK');
+ }catch{return end(400)}
+}
+
+async function checkWebhook(){
+ const env={META_APP_SECRET:randomUUID(),WEBHOOK_VERIFY_TOKEN:randomUUID()};
+ const data=Buffer.from(JSON.stringify({object:'whatsapp_business_account',entry:[{id:WABA,changes:[{field:'messages',value:{metadata:{phone_number_id:PHONE},statuses:[{id:'mock',status:'failed',errors:[{code:123}]}]}}]}]}));
+ const signature='sha256='+createHmac('sha256',env.META_APP_SECRET).update(data).digest('hex');
+ const calls=[];
+ async function run(method,url,header){
+ const res={writeHead(code){this.code=code},end(body){this.body=body}};
+ await webhook(Object.assign([data],{method,url,headers:{'x-hub-signature-256':header}}),res,env,(...v)=>calls.push(v));
+ return res;
+ }
+ const url='/webhook?hub.mode=subscribe&hub.challenge=789&hub.verify_token=';
+ const ok=await run('GET',url+env.WEBHOOK_VERIFY_TOKEN);
+ if(ok.code!==200||ok.body!=='789'||(await run('GET',url+'wrong')).code!==403||
+ (await run('POST','/webhook','sha256='+'0'.repeat(64))).code!==403||
+ (await run('POST','/webhook',signature)).code!==200||
+ calls.length!==1||calls[0].join(' ')!=='SK delivery '+messageTag('mock')+' failed 123')throw Error('webhook self-check failed');
+ console.info('SK webhook self-check passed');
+}
+await checkWebhook();
+console.info('SK webhook configured',Boolean(process.env.META_APP_SECRET&&process.env.WEBHOOK_VERIFY_TOKEN?.length>=16));
