@@ -1,4 +1,3 @@
-// Production quote sender; not mounted in the test service until activation.
 import { randomUUID } from 'node:crypto';
 const { WHATSAPP_TOKEN, CF_ACCOUNT_ID, CF_D1_DATABASE_ID, CF_D1_TOKEN, TURNSTILE_SECRET, SITE_ORIGIN, ENABLE_PUBLIC_QUOTES }=process.env;
 const WABA='1477195083909506', PHONE='1545488275307651', TO='258873803866', TEMPLATE='sk_cotacao_imagem', LANG='pt_PT';
@@ -20,8 +19,8 @@ export async function quoteHandler(req,res){
  if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN){json(res,403,{ok:false,error:'origin'});return true}
  res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);res.setHeader('Vary','Origin');
  if(req.method==='OPTIONS'){res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type');res.writeHead(204);res.end();return true}
- if(req.url==='/quote-status'&&req.method==='GET'){json(res,200,{enabled:configured()});return true}
- if(!configured()){json(res,503,{ok:false,error:'disabled'});return true}
+ if(req.url==='/quote-status'&&req.method==='GET'){json(res,200,{enabled:configured()&&ready,siteKey:process.env.TURNSTILE_SITE_KEY});return true}
+ if(!configured()||!ready){json(res,503,{ok:false,error:'disabled'});return true}
  if(req.url!=='/quote'||req.method!=='POST'||req.headers['content-type']!=='application/json'){json(res,415,{ok:false,error:'method'});return true}
  let sent=0, reference;
  try{
@@ -46,3 +45,17 @@ export async function quoteHandler(req,res){
  json(res,200,{ok:true,reference,accepted:sent,delivery:'pending'});return true;
  }catch(e){json(res,502,{ok:false,error:'quote_not_fully_accepted',reference,accepted:sent});return true}
 }
+
+let ready=false;
+async function probe(){
+ const tests=await Promise.allSettled([
+ d1('SELECT COUNT(*) AS n FROM quote_quota'),
+ graph(WABA+'/message_templates?name='+TEMPLATE+'&fields=name,status,category,language,components').then(x=>x.data?.some(t=>t.name===TEMPLATE&&t.status==='APPROVED'&&t.category==='UTILITY'&&t.language===LANG&&t.components?.some(c=>c.type==='HEADER'&&c.format==='IMAGE')&&t.components.some(c=>c.type==='BODY'&&[1,2,3,4].every(i=>c.text.includes('{{'+i+'}}'))))),
+ call('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:TURNSTILE_SECRET,response:'invalid'})}).then(x=>x['error-codes']?.includes('invalid-input-response'))
+ ]);
+ const flags=tests.map(t=>t.status==='fulfilled'?Boolean(t.value):false);
+ ready=flags.every(Boolean)&&!!process.env.TURNSTILE_SITE_KEY;
+ console.info('SK readiness d1 meta captcha',...flags);
+ if(!ready)setTimeout(probe,300000).unref();
+}
+if(SITE_ORIGIN)probe();
