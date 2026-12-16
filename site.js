@@ -184,7 +184,7 @@ if (homeLink && aboutLink && aboutSection) {
   const direct=document.createElement('section');
   direct.hidden=true;
   direct.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #85b8ad;border-radius:14px';
-  direct.innerHTML='<strong>Enviar imagens à SK pelo WhatsApp</strong><p data-info></p><div data-fields><label>Nome<input autocomplete="name" maxlength="100" required></label><label>WhatsApp com indicativo<input type="tel" placeholder="+258 84 123 4567" autocomplete="tel" maxlength="24" required></label><label style="display:flex;align-items:center;gap:.6rem;margin:1rem 0"><input style="width:auto;flex:none" type="checkbox">Autorizo o envio do meu nome, contacto, pedido e imagens à SK pelo WhatsApp.</label><div data-check></div><button class="button" type="button" disabled>Enviar pedido com imagens</button></div><p role="status" style="margin:.5rem 0"></p>';
+  direct.innerHTML='<strong>Enviar imagens à SK pelo WhatsApp</strong><p data-info></p><div data-fields><label>Nome<input autocomplete="name" maxlength="100" required></label><label>WhatsApp com indicativo<input type="tel" placeholder="+258 84 123 4567" autocomplete="tel" maxlength="24" required></label><label style="display:flex;align-items:center;gap:.6rem;margin:1rem 0"><input style="width:auto;flex:none" type="checkbox">Autorizo o envio do meu nome, contacto, pedido e imagens à SK pelo WhatsApp.</label><a href="/politica-de-privacidade/" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:.75rem;font-size:.9rem;text-decoration:underline">Política de Privacidade</a><div data-check></div><button class="button" type="button" disabled>Enviar pedido com imagens</button></div><p role="status" style="margin:.5rem 0"></p>';
   submit.closest('.service-actions').before(direct);
   const [who,tel,agree]=direct.querySelectorAll('input'),out=direct.querySelector('[role=status]'),fields=direct.querySelector('[data-fields]'),info=direct.querySelector('[data-info]'),go=direct.querySelector('button');
   const api='https://sk-corporation-whatsapp-api.onrender.com';
@@ -701,4 +701,17 @@ if (homeLink && aboutLink && aboutSection) {
     }
   }).observe(main, { childList: true, subtree: true });
   render();
+})();
+
+;(()=>{
+ function privacyFooter(){
+   const menu=document.querySelector('footer .footer-nav ul,footer .decor-footer-links,footer nav,footer');
+   if(!menu||menu.querySelector('a[href*="politica-de-privacidade"]'))return;
+   const link=document.createElement('a');
+   link.href='/politica-de-privacidade/';
+   link.textContent='Política de Privacidade';
+   if(menu.tagName==='UL'){const li=document.createElement('li');li.append(link);menu.append(li)}
+   else menu.append(link);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',privacyFooter);else privacyFooter();
 })();
