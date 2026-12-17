@@ -32,23 +32,33 @@ async function documents(req,res){
  if(req.url==='/pedido'&&req.method==='GET'){
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src blob:; frame-ancestors 'none'"});res.end(viewer);return}
  if(/^\/pdf\/[a-f0-9]{32}$/.test(req.url)&&req.method==='GET'){
+ res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);
+ res.setHeader('Access-Control-Expose-Headers','X-Expiry');
  const rows=await d1('SELECT part,expires,data FROM sk_docs WHERE part>=0 AND id=? AND expires>? ORDER BY part',[req.url.slice(5),Date.now()]);
  if(!rows.length||rows[0].part!==0)return json(res,404,{});
  res.writeHead(200,{'Content-Type':'application/octet-stream','X-Expiry':String(rows[0].expires)});
  res.end(Buffer.from(rows.map(r=>r.data).join(''),'base64'));return}
  if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN)return json(res,403,{});
  res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);
- if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Headers':'Content-Type, X-Check','Access-Control-Allow-Methods':'POST, GET, OPTIONS'});res.end();return}
+ if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Headers':'Content-Type, X-Check, X-Doc','Access-Control-Allow-Methods':'POST, GET, OPTIONS'});res.end();return}
  if(req.method==='GET')return json(res,200,{siteKey:process.env.TURNSTILE_SITE_KEY});
  if(req.method!=='POST'||!req.headers['x-check']||!await checkCaptcha(req.headers['x-check']))return json(res,403,{});
  const chunks=[];let size=0;
  for await(const chunk of req){size+=chunk.length;if(size>10485760)return json(res,413,{});chunks.push(chunk)}
  if(size<100)return json(res,400,{});
- const data=Buffer.concat(chunks).toString('base64'),id=randomUUID().replaceAll('-',''),expires=Date.now()+ttl;
- await sweepDocs();
- const reserved=await d1('INSERT INTO sk_docs SELECT ?, -1, ?, ? WHERE (SELECT COUNT(*) FROM sk_docs WHERE part=-1)<24 RETURNING id',[id,expires,'']);
+ const data=Buffer.concat(chunks).toString('base64'),id=req.headers['x-doc']||randomUUID().replaceAll('-',''),expires=Date.now()+ttl;
+ if(!/^[a-f0-9]{32}$/.test(id))return json(res,400,{});
+ const step=1000000;
+ const reserved=await d1('INSERT INTO sk_docs SELECT ?, 0, ?, ? WHERE (SELECT COUNT(*) FROM sk_docs WHERE part=0 AND expires>?)<24 RETURNING part',[id,expires,data.slice(0,step),Date.now()]);
  if(!reserved.length)return json(res,429,{});
- for(let i=0;i<data.length;i+=1000000)await d1('INSERT INTO sk_docs VALUES(?,?,?,?)',[id,i/1000000,expires,data.slice(i,i+1000000)]);
+ try{
+   for(let start=step;start<data.length;start+=step*3){
+     const batch=[];
+     for(let i=start;i<Math.min(data.length,start+step*3);i+=step)
+       batch.push(d1('INSERT INTO sk_docs VALUES(?,?,?,?)',[id,i/step,expires,data.slice(i,i+step)]));
+     if((await Promise.allSettled(batch)).some(x=>x.status==='rejected'))throw Error();
+   }
+ }catch(e){await d1('DELETE FROM sk_docs WHERE id=?',[id]);throw e}
  return json(res,200,{id,expires});
  }catch{console.warn('SK document operation failed');return json(res,503,{})}
 }
