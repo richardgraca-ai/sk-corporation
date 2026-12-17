@@ -178,145 +178,119 @@ if (homeLink && aboutLink && aboutSection) {
   const submit = send.querySelector('a');
   const shareButton = send.querySelector('[data-cart-share]');
   const shareStatus = send.querySelector('[data-cart-share-status]');
-  let shareFiles = [], shareGeneration = 0;
+  const download=document.createElement('button');
+  download.type='button'; download.className='button'; download.textContent='Baixar PDF';download.hidden=true;
+  shareButton.after(download);
+  shareButton.textContent='Partilhar PDF';
+  let generation=0, pdfFile=null, busy=false;
   const setShareStatus = message => { shareStatus.hidden = !message; shareStatus.textContent = message; };
-  function shareData() { return {text:'Olá! '+quoteMessage(),files:shareFiles}; }
-  const direct=document.createElement('section');
-  direct.hidden=true;
-  direct.style.cssText='margin:1rem 0;padding:1rem;border:1px solid #85b8ad;border-radius:14px';
-  direct.innerHTML='<strong>Enviar imagens à SK pelo WhatsApp</strong><p data-info></p><div data-fields><label>Nome<input autocomplete="name" maxlength="100" required></label><label>WhatsApp com indicativo<input type="tel" placeholder="+258 84 123 4567" autocomplete="tel" maxlength="24" required></label><label style="display:flex;align-items:center;gap:.6rem;margin:1rem 0"><input style="width:auto;flex:none" type="checkbox">Autorizo o envio do meu nome, contacto, pedido e imagens à SK pelo WhatsApp.</label><a href="/politica-de-privacidade/" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:.75rem;font-size:.9rem;text-decoration:underline">Política de Privacidade</a><div data-check></div><button class="button" type="button" disabled>Enviar pedido com imagens</button></div><p role="status" style="margin:.5rem 0"></p>';
-  submit.closest('.service-actions').before(direct);
-  const [who,tel,agree]=direct.querySelectorAll('input'),out=direct.querySelector('[role=status]'),fields=direct.querySelector('[data-fields]'),info=direct.querySelector('[data-info]'),go=direct.querySelector('button');
-  const api='https://sk-corporation-whatsapp-api.onrender.com';
-  let widget,challenge='',busy=false,scriptLoad,view=0;
-  const readyButton=()=>{go.disabled=busy||!challenge||!agree.checked};
-  agree.onchange=readyButton;
-  async function imageData(file){
-    if(!/^image\/(jpeg|png|webp)$/i.test(file.type))throw Error();
-    const bitmap=await createImageBitmap(file);
-    try{
-      const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-      const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-      const data=canvas.toDataURL('image/jpeg',.84).split(',')[1];
-      if(!data||data.length>2796200)throw Error();
-      return {type:'image/jpeg',data};
-    }finally{bitmap.close()}
-  }
+  const toggle=(node,on)=>{node.hidden=!on;node.style.display=on?'':'none'};
+function skPDF(details,photos){
+ const objects=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
+ const add=s=>objects.push(s)-1, kids=[]
+ const literal=s=>Array.from(s.normalize('NFC').replace(/[–—]/g,'-').replace(/•/g,'·').replace(/[’‘]/g,"'").replace(/[“”]/g,'"')).map(c=>(c.charCodeAt(0)>255?63:c.charCodeAt(0)).toString(16).padStart(2,'0')).join('')
+ const allLines=details.replace(/\s+/g,' ').trim().match(/.{1,56}(?:\s|$)|.{1,56}/gu)||['']
+ const pages=[]
+ if(allLines.length>5)for(let k=0;k<allLines.length;k+=60)pages.push({lines:allLines.slice(k,k+60),pair:[],i:0})
+ for(let i=0;i<photos.length;i+=2)pages.push({lines:allLines.length>5?[]:allLines,pair:photos.slice(i,i+2),i})
+ for(const {lines,pair,i} of pages){
+  const wide=pair.length===2||(pair.length===1&&pair[0].w>pair[0].h)
+  const [W,H]=wide?[841.89,595.28]:[595.28,841.89]
+  let cmd='',refs=''
+  const teal='0.03 0.37 0.34',ink='0.06 0.2 0.22'
+  function label(x,y,size,t,bold=false,color=ink){cmd+=`BT ${color} rg /F${bold?2:1} ${size} Tf ${x} ${H-y} Td <${literal(t)}> Tj ET\n`}
+  label(14,23,14,(items.every(it=>it.brand==='SK Decor')?'SK DECOR':items.some(it=>it.brand==='SK Decor')?'SK CORPORATION + SK DECOR':'SK CORPORATION'),true,teal)
+  label(W-122,23,11,'Pedido de cotação',true)
+  cmd+=teal+' rg 14 '+(H-29)+' '+(W-28)+' 1 re f\n'
+  lines.forEach((l,k)=>label(14,42+12*k,10,l))
+  const top=36+12*lines.length, height=H-top-22, width=(W-28-6*(pair.length-1))/pair.length
+  pair.forEach(({w,h,src},n)=>{
+   const bytes=atob(src.split(',')[1])
+   const id=add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n${bytes}\nendstream`)
+   refs+='/Im'+n+' '+id+' 0 R '
+   const scale=Math.min(width/w,height/h),x=14+n*(width+6)
+   cmd+=`q ${w*scale} 0 0 ${h*scale} ${x+(width-w*scale)/2} ${22+(height-h*scale)/2} cm /Im${n} Do Q\n`
+   label(x,H-10,8,'Imagem '+(i+n+1)+' de '+photos.length,true,teal)
+  })
+  label(W-94,H-10,8,'Pág. '+(kids.length+1)+' / '+pages.length)
+  const stream=add(`<< /Length ${cmd.length} >>\nstream\n${cmd}endstream`)
+  kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${refs} >> >> /Contents ${stream} 0 R >>`)+' 0 R')
+ }
+ objects[2]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>'
+ let out='%PDF-1.4\n',xref='xref\n0 '+objects.length+'\n0000000000 65535 f \n'
+ for(let i=1;i<objects.length;i++){
+  xref+=String(out.length).padStart(10,'0')+' 00000 n \n'
+  out+=i+' 0 obj\n'+objects[i]+'\nendobj\n'
+ }
+ out+=xref+'trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+out.length+'\n%%EOF'
+ const bytes=new Uint8Array(out.length)
+ for(let i=0;i<out.length;i++)bytes[i]=out.charCodeAt(i)
+ return bytes
+}
 
-  async function showDirect(){
-    if(busy)return;
-    const seq=++view;
-    direct.hidden=true;fields.hidden=true;agree.checked=false;challenge='';readyButton();
-    if(widget!=null){window.turnstile.remove(widget);widget=null}
-    if(!dialog.open||dialog.dataset.view!=='cart'||!shareFiles.length)return;
-    direct.hidden=false;
-    info.textContent=shareFiles.length+' de 5 imagens · Destino SK +258 87 380 3866';
-    if(shareFiles.length>5||shareFiles.some(f=>!/^image\/(jpeg|png|webp)$/i.test(f.type))){
-      out.textContent='O envio directo aceita até cinco imagens JPG, PNG ou WebP. Use a partilha manual para outros anexos.';return;
-    }
-    out.textContent='A verificar o envio directo…';
+  async function photoForPDF(record){
+    const blob=await attachmentAction('get',record.id);
+    if(!blob)throw Error();
+    const b=await createImageBitmap(blob);
     try{
-      const status=await (await fetch(api+'/quote-status',{cache:'no-store',signal:AbortSignal.timeout(60000)})).json();
-      if(seq!==view)return;
-      if(!status.enabled||!status.siteKey)throw Error();
-      scriptLoad ||= new Promise((resolve,reject)=>{
-        const el=document.createElement('script');el.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        el.onload=resolve;el.onerror=reject;document.head.append(el);
-      });
-      await scriptLoad;
-      if(seq!==view||!dialog.open)return;
-      fields.hidden=false;out.textContent='';
-      widget=window.turnstile.render(direct.querySelector('[data-check]'),{sitekey:status.siteKey,action:'sk_quote',size:'flexible',
-        callback:t=>{if(seq===view){challenge=t;readyButton()}},
-        'expired-callback':()=>{challenge='';readyButton()},
-        'error-callback':()=>{challenge='';readyButton();out.textContent='A verificação falhou. Pode usar a partilha manual.'}
-      });
-    }catch{if(seq===view){fields.hidden=true;out.textContent='Envio directo indisponível. Use a opção manual abaixo.'}}
+      const s=Math.min(1,2200/Math.max(b.width,b.height)),canvas=document.createElement('canvas');
+      const w=canvas.width=Math.max(1,Math.round(b.width*s)),h=canvas.height=Math.max(1,Math.round(b.height*s));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(b,0,0,w,h);
+      const src=canvas.toDataURL('image/jpeg',.90);
+      if(!src.startsWith('data:image/jpeg;base64,'))throw Error();
+      return {w,h,src};
+    }finally{b.close()}
   }
-
-  dialog.addEventListener('close',()=>{if(!busy){view++;challenge='';agree.checked=false;readyButton()}});
-  let previous='',requestId='',receipt='';
-  go.onclick=async()=>{
-    if(busy||!agree.checked||!challenge)return;
-    const name=who.value.trim(),contact=tel.value.replace(/[ ()-]/g,'');
-    if(!name||!/^\+[1-9]\d{7,14}$/.test(contact)){out.textContent='Indique o nome e o contacto com indicativo, por exemplo +258841234567.';return}
-    let n=0;
-    const summary=items.map(it=>{
-      const count=it.attachments?.length||0,refs=Array.from({length:count},()=>++n);
-      return it.quantity+' × '+it.name+' ('+it.brand+')'+(count?' Fotos '+refs.join(', '):'')
-    }).concat(details.value.trim()||[]).join(' | ').replace(/\s+/g,' ');
-    if(summary.length>600){out.textContent='O pedido ultrapassa 600 caracteres. Reduza os detalhes ou use a partilha manual.';return}
-    if(!n||n!==shareFiles.length){out.textContent='Aguarde a preparação dos anexos.';return}
-    const signature=JSON.stringify([name,contact,summary,items.flatMap(it=>it.attachments?.map(a=>a.id)||[])]);
-    if(signature!==previous){requestId=crypto.randomUUID();previous=signature;receipt=''}
-    if(receipt){out.textContent=receipt;return}
-    const generation=shareGeneration;busy=true;list.inert=true;details.readOnly=true;fields.inert=true;readyButton();out.textContent='A preparar as imagens…';
-    let submitted=false;
-    try{
-      const images=[];
-      for(const file of shareFiles)images.push(await imageData(file));
-      if(!agree.checked||!challenge||generation!==shareGeneration||!dialog.open||n!==shareFiles.length)throw Error();
-      out.textContent='A enviar o pedido. Aguarde a confirmação…';
-      submitted=true;
-      const response=await fetch(api+'/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,contact,images,id:requestId,consent:true,challenge,details:summary}),signal:AbortSignal.timeout(125000)});
-      const result=await response.json();
-      if(result.ok)receipt='Pedido '+result.reference+' aceite pelo WhatsApp com '+result.accepted+(result.accepted===1?' imagem.':' imagens.')+' Entrega por confirmar.';
-      else if(result.reference)receipt=result.reference+' · '+result.accepted+' de '+n+' imagens confirmadas pela API. Contacte a SK com esta referência antes de repetir.';
-      else if(response.status===429)receipt='Limite atingido ou pedido repetido. Confirme com a SK antes de reenviar.';
-      out.textContent=receipt||'Envio indisponível. Pode usar a opção manual abaixo.';
-    }catch{
-      if(submitted)receipt='Não foi possível confirmar o envio. Consulte a SK antes de repetir.';
-      out.textContent=receipt||'Verifique as imagens e a autorização de envio.';
-    }finally{list.inert=false;details.readOnly=false;fields.inert=false;busy=false;challenge='';agree.checked=false;readyButton();if(widget!=null)window.turnstile.reset(widget)}
+  let timer;
+  function prepareQuoteShare(){
+    const seq=++generation;
+    clearTimeout(timer);pdfFile=null;
+    const records=items.flatMap(it=>it.attachments||[]);
+    toggle(download,false);toggle(shareButton,false);toggle(submit,!records.length);
+    submit.textContent=records.length?'Abrir WhatsApp':'Pedir cotação pelo WhatsApp';
+    setShareStatus('');
+    if(!records.length||!dialog.open||dialog.dataset.view!=='cart')return;
+    setShareStatus('A preparar o PDF…');
+    timer=setTimeout(async()=>{
+      try{
+        const photos=[];
+        for(const record of records){
+          photos.push(await photoForPDF(record));
+          if(seq!==generation)return;
+        }
+        let n=0;
+        const summary=items.map(it=>{
+          const refs=(it.attachments||[]).map(()=>++n);
+          return it.quantity+' x '+it.name+' ('+it.brand+')'+(refs.length?' · Foto '+refs.join(', '):'');
+        }).concat(details.value.trim()||[]).join(' | ');
+        pdfFile=new File([skPDF(summary,photos)],'SK-Pedido-de-cotacao.pdf',{type:'application/pdf'});
+        let native=false;
+        try{native=!!navigator.share&&navigator.canShare({files:[pdfFile]})}catch{}
+        toggle(download,true);toggle(shareButton,native);
+        download.className=native?'button quote-outline':'button';
+        setShareStatus(native?'Escolha WhatsApp e o contacto da SK (+258 87 380 3866).':'Baixe o PDF e anexe-o na conversa do WhatsApp.');
+      }catch{if(seq===generation)setShareStatus('Não foi possível preparar o PDF. Remova e volte a adicionar as fotos.')}
+    },200);
+  }
+  download.onclick=()=>{
+    if(!pdfFile)return;
+    const url=URL.createObjectURL(pdfFile),a=document.createElement('a');
+    a.href=url;a.download=pdfFile.name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toggle(shareButton,false);toggle(download,false);toggle(submit,true);
+    setShareStatus('No WhatsApp, anexe o PDF em Documento antes de enviar.');
+    const retry=document.createElement('button');
+    retry.type='button';retry.textContent='Baixar novamente';retry.style.cssText='display:block;background:none;border:0;text-decoration:underline;color:inherit;cursor:pointer;padding:.5rem 0';
+    retry.onclick=()=>download.click();shareStatus.append(retry);
   };
+  shareButton.onclick=async()=>{
+    if(!pdfFile)return;
+    try{await navigator.share({files:[pdfFile]})}
+    catch(e){if(e.name!=='AbortError')setShareStatus('Baixe o PDF e anexe-o no WhatsApp como documento.')}
+  };
+  dialog.addEventListener('close',()=>{generation++;clearTimeout(timer);pdfFile=null});
 
-  async function prepareQuoteShare() {
-    const generation = ++shareGeneration;
-    const records = items.flatMap(item => Array.isArray(item.attachments) ? item.attachments : []);
-    shareFiles = [];
-    showDirect();
-    shareButton.hidden = true;
-    submit.textContent = records.length ? 'Abrir WhatsApp (texto)' : 'Pedir cotação pelo WhatsApp';
-    if (!records.length) { setShareStatus(''); return; }
-    setShareStatus('A preparar os anexos…');
-    try {
-      const files = await Promise.all(records.map(async a => {
-        const blob = await attachmentAction('get',a.id);
-        if (!blob) throw new Error('Anexo indisponível');
-        return new File([blob],a.name,{type:a.type || blob.type || 'application/octet-stream'});
-      }));
-      if (generation !== shareGeneration) return;
-      shareFiles = files;
-      showDirect();
-      let supported = false;
-      try { supported = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare(shareData()); } catch {}
-      shareButton.hidden = !supported;
-      setShareStatus(supported ? 'Partilha manual dos ficheiros e do texto. Escolha WhatsApp e o contacto SK Corporation (+258 87 380 3866). Confirme se a mensagem e os anexos aparecem antes de enviar.' : 'Para envio manual, abra o WhatsApp pelo botão e utilize Copiar imagem para colar a fotografia (Ctrl+V), ou descarregue os anexos para os seleccionar no chat.');
-    } catch {
-      if (generation === shareGeneration) setShareStatus('Um ou mais anexos estão indisponíveis neste dispositivo. Volte a seleccionar os ficheiros antes de enviar.');
-    }
-  }
-  shareButton.addEventListener('click',async () => {
-    try {
-      await navigator.share(shareData());
-      setShareStatus('Partilha concluída no dispositivo. Confirme no WhatsApp que o texto e os ficheiros chegaram ao contacto correcto.');
-    } catch(error) {
-      if (error.name !== 'AbortError') setShareStatus('Não foi possível partilhar automaticamente. Abra o WhatsApp e copie ou descarregue as imagens para as anexar.');
-    }
-  });
-  async function pngForClipboard(attachment) {
-    const blob = await attachmentAction('get',attachment.id);
-    if (!blob) throw new Error('Anexo indisponível');
-    if (blob.type === 'image/png') return blob;
-    const bitmap = await createImageBitmap(blob);
-    try {
-      const canvas = document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
-      canvas.getContext('2d').drawImage(bitmap,0,0);
-      return await new Promise((resolve,reject)=>canvas.toBlob(png=>png?resolve(png):reject(new Error('Conversão indisponível')),'image/png'));
-    } finally {bitmap.close();}
-  }
   const registration = dialog.querySelector('.quote-registration');
   const registrationForm = registration.querySelector('form');
   const dialogTitle = dialog.querySelector('#quote-cart-title');
@@ -391,7 +365,7 @@ if (homeLink && aboutLink && aboutSection) {
   }
 
   function quoteMessage() {
-    const lines = items.map(item => '- ' + item.quantity + ' x ' + item.name + ' (' + item.brand + ')' + (item.attachments?.length ? '\n  Anexos a enviar: ' + item.attachments.map(a=>a.name).join(', ') : ''));
+    const lines=items.map(item=>'- '+item.quantity+' x '+item.name+' ('+item.brand+')'+(item.attachments?.length?' · '+item.attachments.length+' foto(s) no PDF':''));
     const note = details.value.trim();
     return 'Gostaria de pedir uma cota\u00e7\u00e3o para os seguintes itens:\n\n' +
       lines.join('\n') + (note ? '\n\nDetalhes: ' + note : '');
@@ -423,28 +397,21 @@ if (homeLink && aboutLink && aboutSection) {
       row.querySelector('strong').textContent = item.name;
       row.querySelector('small').textContent = item.brand;
       if (Array.isArray(item.attachments) && item.attachments.length) {
-        const area=document.createElement('div');area.style.cssText='display:grid;gap:.35rem;margin-top:.5rem;overflow-wrap:anywhere';
-        const hint=document.createElement('small');hint.textContent='Anexos disponíveis para partilhar, copiar ou descarregar.';area.append(hint);
+        const area=document.createElement('div');
+        area.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px';
         for(const attachment of item.attachments){
-          const link=document.createElement('button');link.type='button';link.className='button quote-outline';link.style.cssText='font-size:.8rem;padding:.35rem .55rem;text-align:left;white-space:normal';
-          link.textContent='↧ '+attachment.name;link.title='Descarregar ficheiro para anexar no WhatsApp';
-          link.addEventListener('click',async()=>{try{const blob=await attachmentAction('get',attachment.id);if(!blob)throw Error();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=attachment.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}catch{link.textContent='Ficheiro indisponível — '+attachment.name}});
-          const drop=document.createElement('button');
-          drop.type='button';drop.textContent='Remover anexo';drop.setAttribute('aria-label','Remover '+attachment.name);
-          drop.style.cssText='justify-self:start;background:transparent;border:0;color:inherit;text-decoration:underline;cursor:pointer';
+          const drop=document.createElement('button'),thumb=document.createElement('img'),badge=document.createElement('span');
+          drop.type='button';drop.setAttribute('aria-label','Remover foto '+attachment.name);
+          drop.style.cssText='position:relative;width:68px;height:68px;padding:0;border:1px solid #b6d4cb;border-radius:9px;background:#f5faf8;cursor:pointer';
+          thumb.alt='Foto';thumb.style.cssText='width:100%;height:100%;object-fit:contain;border-radius:8px';
+          badge.textContent='×';badge.style.cssText='position:absolute;right:-2px;top:-2px;border-radius:50%;background:#133738;color:white;width:23px;line-height:23px;font-size:18px';
+          attachmentAction('get',attachment.id).then(blob=>{
+            if(!blob||!thumb.isConnected)return;
+            const url=URL.createObjectURL(blob);
+            thumb.onload=thumb.onerror=()=>URL.revokeObjectURL(url);thumb.src=url;
+          }).catch(()=>{thumb.alt='Indisponível'});
+          drop.append(thumb,badge);area.append(drop);
           drop.onclick=()=>{if(busy)return;item.attachments=item.attachments.filter(a=>a.id!==attachment.id);attachmentAction('delete',attachment.id).catch(()=>{});render()};
-          area.append(link,drop);
-          if ((attachment.type || '').startsWith('image/') && navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-            const copy=document.createElement('button');copy.type='button';copy.className='button quote-outline';
-            copy.style.cssText='font-size:.8rem;padding:.35rem .55rem;text-align:left;white-space:normal';
-            copy.textContent='Copiar imagem';
-            copy.addEventListener('click',async()=>{try{
-              await navigator.clipboard.write([new ClipboardItem({'image/png':pngForClipboard(attachment)})]);
-              copy.textContent='Imagem copiada';
-              setShareStatus('Abra a conversa no WhatsApp e cole a imagem (Ctrl+V ou Colar).');
-            }catch{setShareStatus('Não foi possível copiar a imagem. Utilize o botão de download para a anexar no WhatsApp.')}});
-            area.append(copy);
-          }
         }
         row.firstElementChild.append(area);
       }
@@ -459,12 +426,13 @@ if (homeLink && aboutLink && aboutSection) {
         if(!files.length||busy)return;
         if(files.length+items.reduce((n,it)=>n+(it.attachments?.length||0),0)>5)return setShareStatus('Seleccione até cinco imagens por pedido.');
         if(files.some(f=>!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>10485760))return setShareStatus('Escolha imagens JPG, PNG ou WebP até 10 MB cada.');
-        addPhoto.disabled=true;
+        addPhoto.disabled=true;busy=true;send.inert=true;list.inert=true;
         try{
           const records=await new Promise((resolve,reject)=>main.dispatchEvent(new CustomEvent('sk:store-attachments',{detail:{files,resolve,reject}})));
           if(!items.includes(item)){records.forEach(a=>attachmentAction('delete',a.id).catch(()=>{}));return}
           item.attachments=(item.attachments||[]).concat(records);render();
         }catch{setShareStatus('Não foi possível guardar as fotos neste dispositivo.');addPhoto.disabled=false}
+        finally{busy=false;send.inert=false;list.inert=false}
       };
       row.firstElementChild.append(picker,addPhoto);
       quantity.value = item.quantity;
@@ -473,6 +441,7 @@ if (homeLink && aboutLink && aboutSection) {
         item.quantity = quantity.validity.valid ? quantity.valueAsNumber : item.quantity;
         quantity.value = item.quantity;
         save();
+        prepareQuoteShare();
       });
       const remove = row.lastElementChild;
       remove.setAttribute('aria-label', 'Remover ' + item.name);
@@ -586,7 +555,7 @@ if (homeLink && aboutLink && aboutSection) {
     registration.open = registrationOnly;
     clearRegistrationLinks();
     dialog.showModal();
-    showDirect();
+    prepareQuoteShare();
     if (registrationOnly) customerName.focus();
   }
 
@@ -691,7 +660,7 @@ if (homeLink && aboutLink && aboutSection) {
     homeHero.after(offer);
     schedule();
   }
-  details.addEventListener('input', refreshLink);
+  details.addEventListener('input',()=>{refreshLink();prepareQuoteShare()});
   addQuoteButtons(main);
   new MutationObserver(records => {
     for (const record of records) {
