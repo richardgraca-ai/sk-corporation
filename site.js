@@ -245,7 +245,7 @@ function skPDF(details,photos){
   let timer;
   function prepareQuoteShare(){
     const seq=++generation;
-    clearTimeout(timer);pdfFile=null;
+    clearTimeout(timer);pdfFile=null;resetPDF();
     const records=items.flatMap(it=>it.attachments||[]);
     toggle(download,false);toggle(shareButton,false);toggle(submit,!records.length);
     submit.textContent=records.length?'Abrir WhatsApp':'Pedir cotação pelo WhatsApp';
@@ -265,11 +265,9 @@ function skPDF(details,photos){
           return it.quantity+' x '+it.name+' ('+it.brand+')'+(refs.length?' · Foto '+refs.join(', '):'');
         }).concat(details.value.trim()||[]).join(' | ');
         pdfFile=new File([skPDF(summary,photos)],'SK-Pedido-de-cotacao.pdf',{type:'application/pdf'});
-        let native=false;
-        try{native=!!navigator.share&&navigator.canShare({files:[pdfFile]})}catch{}
-        toggle(download,true);toggle(shareButton,native);
-        download.className=native?'button quote-outline':'button';
-        setShareStatus(native?'Escolha WhatsApp e o contacto da SK (+258 87 380 3866).':'Baixe o PDF e anexe-o na conversa do WhatsApp.');
+        shareButton.textContent='Enviar cotação pelo WhatsApp';
+        download.className='button quote-outline';
+        toggle(shareButton,true);noticePDF();
       }catch{if(seq===generation)setShareStatus('Não foi possível preparar o PDF. Remova e volte a adicionar as fotos.')}
     },200);
   }
@@ -284,12 +282,74 @@ function skPDF(details,photos){
     retry.type='button';retry.textContent='Baixar novamente';retry.style.cssText='display:block;background:none;border:0;text-decoration:underline;color:inherit;cursor:pointer;padding:.5rem 0';
     retry.onclick=()=>download.click();shareStatus.append(retry);
   };
+  const apiPDF='https://sk-corporation-whatsapp-api.onrender.com';
+  const checker=document.createElement('div');
+  shareStatus.before(checker);
+  let widgetPDF,loadingPDF;
+  function resetPDF(){
+    if(widgetPDF!=null){window.turnstile.remove(widgetPDF);widgetPDF=null}
+    checker.replaceChildren();shareButton.disabled=false;
+    submit.target='_blank';refreshLink();
+  }
+  function noticePDF(){
+    setShareStatus('Ao continuar, o PDF é guardado por 72 horas. Quem tiver o link poderá abri-lo. ');
+    const privacy=document.createElement('a');privacy.href='/politica-de-privacidade/';privacy.target='_blank';privacy.rel='noopener';privacy.textContent='Privacidade';shareStatus.append(privacy);
+  }
+  const hexPDF=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  async function sealPDF(file){
+    const secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt']);
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());
+    return {body:new Blob([iv,encrypted]),key:hexPDF(secret)};
+  }
   shareButton.onclick=async()=>{
-    if(!pdfFile)return;
-    try{await navigator.share({files:[pdfFile]})}
-    catch(e){if(e.name!=='AbortError')setShareStatus('Baixe o PDF e anexe-o no WhatsApp como documento.')}
+    const file=pdfFile,seq=generation;
+    if(!file||shareButton.disabled)return;
+    shareButton.disabled=true;
+    setShareStatus('A preparar o link do PDF…');
+    const fail=()=>{
+      if(seq!==generation)return;
+      resetPDF();toggle(download,true);
+      setShareStatus('Não foi possível criar o link. Tente novamente ou baixe o PDF para o anexar manualmente.');
+    };
+    try{
+      const config=await (await fetch(apiPDF+'/pdf',{cache:'no-store'})).json();
+      if(!config.siteKey)throw Error();
+      if(!window.turnstile){
+        loadingPDF ||= new Promise((resolve,reject)=>{
+          const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+          s.onload=resolve;s.onerror=()=>{loadingPDF=null;reject(Error())};document.head.append(s);
+        });
+        await loadingPDF;
+      }
+      if(seq!==generation)return;
+      let started=false;
+      widgetPDF=window.turnstile.render(checker,{sitekey:config.siteKey,action:'sk_quote',size:'flexible',appearance:'interaction-only',
+        'error-callback':()=>{if(!started)fail()},'expired-callback':()=>{if(!started)fail()},
+        callback:async token=>{
+          if(started||seq!==generation)return;
+          started=true;
+          try{
+            const sealed=await sealPDF(file);
+            if(seq!==generation)return;
+            const r=await fetch(apiPDF+'/pdf',{method:'POST',headers:{'X-Check':token,'Content-Type':'application/octet-stream'},body:sealed.body,signal:AbortSignal.timeout(120000)});
+            const result=await r.json();
+            if(!r.ok||!/^[a-f0-9]{32}$/.test(result.id))throw Error();
+            if(seq!==generation)return;
+            resetPDF();
+            const link=apiPDF+'/pedido#'+result.id+'.'+sealed.key;
+            const intro='Olá! Gostaria de pedir uma cotação.\n\nPDF com fotografias (válido por 72 horas)\n'+link;
+            const full=intro+'\n\n'+quoteMessage();
+            submit.href=whatsapp+encodeURIComponent(encodeURIComponent(full).length<1800?full:intro);
+            submit.target='_self';toggle(shareButton,false);toggle(download,false);toggle(submit,true);
+            setShareStatus('PDF pronto. Confirme o envio no WhatsApp.');
+            location.assign(submit.href);
+          }catch{fail()}
+        }
+      });
+    }catch{fail()}
   };
-  dialog.addEventListener('close',()=>{generation++;clearTimeout(timer);pdfFile=null});
+  dialog.addEventListener('close',()=>{generation++;clearTimeout(timer);pdfFile=null;resetPDF()});
 
   const registration = dialog.querySelector('.quote-registration');
   const registrationForm = registration.querySelector('form');
