@@ -233,11 +233,11 @@ function skPDF(details,photos){
     if(!blob)throw Error();
     const b=await createImageBitmap(blob);
     try{
-      const s=Math.min(1,2200/Math.max(b.width,b.height)),canvas=document.createElement('canvas');
+      const s=Math.min(1,1920/Math.max(b.width,b.height)),canvas=document.createElement('canvas');
       const w=canvas.width=Math.max(1,Math.round(b.width*s)),h=canvas.height=Math.max(1,Math.round(b.height*s));
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.drawImage(b,0,0,w,h);
-      const src=canvas.toDataURL('image/jpeg',.90);
+      const src=canvas.toDataURL('image/jpeg',.84);
       if(!src.startsWith('data:image/jpeg;base64,'))throw Error();
       return {w,h,src};
     }finally{b.close()}
@@ -251,12 +251,15 @@ function skPDF(details,photos){
     submit.textContent=records.length?'Abrir WhatsApp':'Pedir cotação pelo WhatsApp';
     setShareStatus('');
     if(!records.length||!dialog.open||dialog.dataset.view!=='cart')return;
+    warmPDF();
     setShareStatus('A preparar o PDF…');
     timer=setTimeout(async()=>{
       try{
         const photos=[];
         for(const record of records){
-          photos.push(await photoForPDF(record));
+          let photo=photoCache.get(record);
+          if(!photo){photo=await photoForPDF(record);photoCache.set(record,photo)}
+          photos.push(photo);
           if(seq!==generation)return;
         }
         let n=0;
@@ -285,7 +288,23 @@ function skPDF(details,photos){
   const apiPDF='https://sk-corporation-whatsapp-api.onrender.com';
   const checker=document.createElement('div');
   shareStatus.before(checker);
-  let widgetPDF,loadingPDF;
+  let widgetPDF,loadingPDF,connectionPDF,connectedAt=0;
+  const photoCache=new WeakMap();
+  function warmPDF(){
+    if(!connectionPDF||Date.now()-connectedAt>240000){
+      connectedAt=Date.now();
+      connectionPDF=fetch(apiPDF+'/pdf',{cache:'no-store',signal:AbortSignal.timeout(90000)})
+        .then(r=>r.json()).catch(()=>{connectionPDF=null;return null});
+    }
+    if(!window.turnstile&&!loadingPDF){
+      loadingPDF=new Promise(resolve=>{
+        const s=document.createElement('script');
+        s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        s.onload=()=>resolve(true);s.onerror=()=>{loadingPDF=null;resolve(false)};document.head.append(s);
+      });
+    }
+    return Promise.all([connectionPDF,loadingPDF]);
+  }
   function resetPDF(){
     if(widgetPDF!=null){window.turnstile.remove(widgetPDF);widgetPDF=null}
     checker.replaceChildren();shareButton.disabled=false;
@@ -297,10 +316,12 @@ function skPDF(details,photos){
   }
   const hexPDF=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   async function sealPDF(file){
-    const secret=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const secret=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
     const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt']);
     const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,await file.arrayBuffer());
-    return {body:new Blob([iv,encrypted]),key:hexPDF(secret)};
+    const id=hexPDF(new Uint8Array(await crypto.subtle.digest('SHA-256',secret)).slice(0,16));
+    const token=btoa(String.fromCharCode(...secret)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
+    return {body:new Blob([iv,encrypted]),id,token};
   }
   shareButton.onclick=async()=>{
     const file=pdfFile,seq=generation;
@@ -313,16 +334,11 @@ function skPDF(details,photos){
       setShareStatus('Não foi possível criar o link. Tente novamente ou baixe o PDF para o anexar manualmente.');
     };
     try{
-      const config=await (await fetch(apiPDF+'/pdf',{cache:'no-store'})).json();
-      if(!config.siteKey)throw Error();
-      if(!window.turnstile){
-        loadingPDF ||= new Promise((resolve,reject)=>{
-          const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-          s.onload=resolve;s.onerror=()=>{loadingPDF=null;reject(Error())};document.head.append(s);
-        });
-        await loadingPDF;
-      }
+      const sealing=sealPDF(file).catch(()=>null);
+      const [config]=await warmPDF();
+      if(!config?.siteKey||!window.turnstile)throw Error();
       if(seq!==generation)return;
+      setShareStatus('A verificar o pedido…');
       let started=false;
       widgetPDF=window.turnstile.render(checker,{sitekey:config.siteKey,action:'sk_quote',size:'flexible',appearance:'interaction-only',
         'error-callback':()=>{if(!started)fail()},'expired-callback':()=>{if(!started)fail()},
@@ -330,17 +346,17 @@ function skPDF(details,photos){
           if(started||seq!==generation)return;
           started=true;
           try{
-            const sealed=await sealPDF(file);
+            const sealed=await sealing;
+            if(!sealed)throw Error();
             if(seq!==generation)return;
-            const r=await fetch(apiPDF+'/pdf',{method:'POST',headers:{'X-Check':token,'Content-Type':'application/octet-stream'},body:sealed.body,signal:AbortSignal.timeout(120000)});
+            setShareStatus('A guardar o PDF…');
+            const r=await fetch(apiPDF+'/pdf',{method:'POST',headers:{'X-Check':token,'X-Doc':sealed.id,'Content-Type':'application/octet-stream'},body:sealed.body,signal:AbortSignal.timeout(120000)});
             const result=await r.json();
-            if(!r.ok||!/^[a-f0-9]{32}$/.test(result.id))throw Error();
+            if(!r.ok||result.id!==sealed.id)throw Error();
             if(seq!==generation)return;
             resetPDF();
-            const link=apiPDF+'/pedido#'+result.id+'.'+sealed.key;
-            const intro='Olá! Gostaria de pedir uma cotação.\n\nPDF com fotografias (válido por 72 horas)\n'+link;
-            const full=intro+'\n\n'+quoteMessage();
-            submit.href=whatsapp+encodeURIComponent(encodeURIComponent(full).length<1800?full:intro);
+            const link='https://sk-corporation.onrender.com/p/#'+sealed.token;
+            submit.href=whatsapp+encodeURIComponent(compactQuote(link));
             submit.target='_self';toggle(shareButton,false);toggle(download,false);toggle(submit,true);
             setShareStatus('PDF pronto. Confirme o envio no WhatsApp.');
             location.assign(submit.href);
@@ -424,6 +440,18 @@ function skPDF(details,photos){
     field.addEventListener('input', () => field.setCustomValidity(''));
   }
 
+  function compactQuote(link){
+    const lines=items.map(it=>{
+      const parts=it.name.split(/\s*\|\s*/).filter(t=>!/:\s*a definir\b/i.test(t));
+      return '• '+it.quantity+' × '+parts.join(' · ');
+    });
+    const count=items.reduce((n,it)=>n+(it.attachments?.length||0),0);
+    const heading='*Pedido de cotação*\nOlá! Gostaria de receber um orçamento.';
+    const end='\n\n*PDF com '+count+(count===1?' foto':' fotos')+'* · válido por 72 h\n'+link;
+    const note=details.value.trim();
+    const full=heading+'\n\n'+lines.join('\n')+(note?'\n\n'+note:'')+end;
+    return full.length<=600&&encodeURIComponent(full).length<1800?full:heading+'\n\n'+items.length+(items.length===1?' artigo':' artigos')+' · detalhes no PDF'+end;
+  }
   function quoteMessage() {
     const lines=items.map(item=>'- '+item.quantity+' x '+item.name+' ('+item.brand+')'+(item.attachments?.length?' · '+item.attachments.length+' foto(s) no PDF':''));
     const note = details.value.trim();
@@ -480,7 +508,7 @@ function skPDF(details,photos){
       picker.type='file';picker.multiple=true;picker.accept='image/jpeg,image/png,image/webp';picker.hidden=true;picker.style.display='none';
       addPhoto.type='button';addPhoto.className='button quote-outline';addPhoto.textContent='+ Anexar fotos';
       addPhoto.style.cssText='padding:.4rem .7rem;font-size:.85rem;margin-top:.5rem';
-      addPhoto.onclick=()=>picker.click();
+      addPhoto.onclick=()=>{picker.click();warmPDF()};
       picker.onchange=async()=>{
         const files=Array.from(picker.files);picker.value='';
         if(!files.length||busy)return;
