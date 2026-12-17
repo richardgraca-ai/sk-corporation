@@ -14,7 +14,46 @@ async function body(req){let bytes=0;const chunks=[];for await(const chunk of re
 async function checkCaptcha(token){if(typeof token!=='string'||token.length>2048)return false;const p=new URLSearchParams({secret:TURNSTILE_SECRET,response:token});const x=await call('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:p});return x.success===true&&x.action==='sk_quote'&&x.hostname===new URL(SITE_ORIGIN).hostname;}
 async function media(bytes,type){const form=new FormData();form.set('messaging_product','whatsapp');form.set('type',type);form.set('file',new Blob([bytes],{type}),type==='image/jpeg'?'referencia.jpg':'referencia.png');const x=await graph(PHONE+'/media',{method:'POST',body:form});if(!x.id)throw Error('upload_failed');return x.id;}
 const textParam=text=>({type:'text',text});
+
+const viewer="<!doctype html><html lang=\"pt\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Pedido de cotação | SK</title><style>body{background:#edf6f4;color:#103536;font:16px/1.5 system-ui;margin:0}main{max-width:860px;margin:auto;padding:20px}a{background:#12584d;color:white;display:inline-block;padding:12px 20px;border-radius:10px;text-decoration:none;margin-bottom:12px}iframe{width:100%;height:70vh;border:none}small{color:#146657;letter-spacing:2px}</style><main><small>SK CORPORATION · SK DECOR</small><h1>Pedido de cotação</h1><p id=\"msg\">A abrir o documento…</p></main><script>\n(async()=>{\nconst status=document.querySelector('#msg'),main=document.querySelector('main');\ntry{\nconst [id,key]=location.hash.slice(1).split('.');\nif(!/^[a-f0-9]{32}$/.test(id)||!/^[a-f0-9]{64}$/.test(key))throw Error();\nconst r=await fetch('/pdf/'+id);\nif(r.status===404){status.textContent='Link inválido ou expirado. Peça um novo link ao cliente.';return}\nif(!r.ok)throw Error();\nconst bytes=new Uint8Array(await r.arrayBuffer());\nconst k=await crypto.subtle.importKey('raw',Uint8Array.from(key.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);\nconst pdf=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.slice(12));\nif(new TextDecoder().decode(pdf.slice(0,5))!=='%PDF-')throw Error();\nconst url=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));\nconst a=document.createElement('a');a.href=url;a.download='SK-Pedido.pdf';a.textContent='Baixar PDF';main.append(a);\nstatus.textContent='Link válido até '+new Date(Number(r.headers.get('X-Expiry'))).toLocaleString('pt-PT')+'.';\nconst frame=document.createElement('iframe');frame.title='Pedido em PDF';frame.src=url;main.append(frame);\n}catch{status.textContent='Não foi possível abrir o PDF. Confirme o link completo e tente novamente.'}\n})()</script></html>";
+const schema='CREATE TABLE IF NOT EXISTS sk_docs(id TEXT, part INTEGER, expires INTEGER, data TEXT, PRIMARY KEY(id,part))';
+const ttl=72*3600000;
+async function sweepDocs(){await d1('DELETE FROM sk_docs WHERE expires<=?',[Date.now()])}
+if(CF_D1_TOKEN){
+ d1(schema).then(sweepDocs).then(()=>console.info('SK documents ready')).catch(()=>console.warn('SK documents unavailable'));
+ setInterval(()=>sweepDocs().catch(()=>{}),3600000).unref();
+}
+async function documents(req,res){
+ res.setHeader('Cache-Control','no-store');
+ res.setHeader('X-Robots-Tag','noindex, nofollow');
+ res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('X-Content-Type-Options','nosniff');
+ try{
+ if(req.url==='/pedido'&&req.method==='GET'){
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src blob:; frame-ancestors 'none'"});res.end(viewer);return}
+ if(/^\/pdf\/[a-f0-9]{32}$/.test(req.url)&&req.method==='GET'){
+ const rows=await d1('SELECT part,expires,data FROM sk_docs WHERE part>=0 AND id=? AND expires>? ORDER BY part',[req.url.slice(5),Date.now()]);
+ if(!rows.length||rows[0].part!==0)return json(res,404,{});
+ res.writeHead(200,{'Content-Type':'application/octet-stream','X-Expiry':String(rows[0].expires)});
+ res.end(Buffer.from(rows.map(r=>r.data).join(''),'base64'));return}
+ if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN)return json(res,403,{});
+ res.setHeader('Access-Control-Allow-Origin',SITE_ORIGIN);
+ if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Headers':'Content-Type, X-Check','Access-Control-Allow-Methods':'POST, GET, OPTIONS'});res.end();return}
+ if(req.method==='GET')return json(res,200,{siteKey:process.env.TURNSTILE_SITE_KEY});
+ if(req.method!=='POST'||!req.headers['x-check']||!await checkCaptcha(req.headers['x-check']))return json(res,403,{});
+ const chunks=[];let size=0;
+ for await(const chunk of req){size+=chunk.length;if(size>10485760)return json(res,413,{});chunks.push(chunk)}
+ if(size<100)return json(res,400,{});
+ const data=Buffer.concat(chunks).toString('base64'),id=randomUUID().replaceAll('-',''),expires=Date.now()+ttl;
+ await sweepDocs();
+ const reserved=await d1('INSERT INTO sk_docs SELECT ?, -1, ?, ? WHERE (SELECT COUNT(*) FROM sk_docs WHERE part=-1)<24 RETURNING id',[id,expires,'']);
+ if(!reserved.length)return json(res,429,{});
+ for(let i=0;i<data.length;i+=1000000)await d1('INSERT INTO sk_docs VALUES(?,?,?,?)',[id,i/1000000,expires,data.slice(i,i+1000000)]);
+ return json(res,200,{id,expires});
+ }catch{console.warn('SK document operation failed');return json(res,503,{})}
+}
 export async function quoteHandler(req,res){
+ if(req.url==='/pedido'||req.url==='/pdf'||req.url.startsWith('/pdf/')){await documents(req,res);return true}
  if(req.url.split('?')[0]==='/webhook')return webhook(req,res);
  if(!['/quote','/quote-status'].includes(req.url))return false;
  if(!SITE_ORIGIN||req.headers.origin!==SITE_ORIGIN){json(res,403,{ok:false,error:'origin'});return true}
